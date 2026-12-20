@@ -10,15 +10,15 @@ from argparse import ArgumentParser
 from dataclasses import dataclass
 from pathlib import Path
 
-taglib_version = "2.1.1"
+taglib_version = "2.3.2"
 taglib_url = f"https://github.com/taglib/taglib/releases/download/v{taglib_version}/taglib-{taglib_version}.tar.gz"
-taglib_sha256sum = "3716d31f7c83cbf17b67c8cf44dd82b2a2f17e6780472287a16823e70305ddba"
+taglib_sha256sum = "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc"
 
-utfcpp_version = "4.0.8"
+utfcpp_version = "4.2.0"
 utfcpp_url = (
     f"https://github.com/nemtrif/utfcpp/archive/refs/tags/v{utfcpp_version}.tar.gz"
 )
-utfcpp_sha256sum = "f808b26d8c3a59def27fea207182ece77a8930bd121a69f80d328ecf3cfef925"
+utfcpp_sha256sum = "54a8e96ea835a7359e8e53d03e30e9833d51350cc4615ff53f8449ef19ee46ab"
 
 root = Path(__file__).resolve().parent
 
