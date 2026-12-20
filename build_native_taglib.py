@@ -173,7 +173,8 @@ def cmake_config(source_dir: Path, install_dir: Path):
     print("running cmake ...")
     args = ["-DWITH_ZLIB=OFF"]  # todo fix building wheels with zlib support
     if system == "Windows":
-        args += ["-A", "x64"]
+        arch = "ARM64" if platform.machine().upper() == "ARM64" else "x64"
+        args += ["-A", arch]
     elif system == "Linux":
         args.append("-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
     args.append("-DBUILD_TESTING=OFF")
