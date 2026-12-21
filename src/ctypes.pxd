@@ -99,8 +99,8 @@ ctypedef Map[String, Variant] VariantMap
 
 cdef extern from 'taglib/tpropertymap.h' namespace 'TagLib':
     cdef cppclass PropertyMap:
-        map[String,StringList].iterator begin()
-        map[String,StringList].iterator end()
+        map[String, StringList].iterator begin()
+        map[String, StringList].iterator end()
         StringList& operator[](String&)
         StringList& unsupportedData()
         int size()

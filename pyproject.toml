@@ -57,3 +57,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["taglib", "pyprinttags"]
+
+[tool.cython-lint]
+max-line-length = 88
