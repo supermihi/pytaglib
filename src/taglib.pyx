@@ -9,12 +9,17 @@ from collections.abc import Mapping, Sequence, Iterable
 from dataclasses import dataclass
 from typing import Optional, Union
 
+from importlib import metadata as _metadata
 from pathlib import Path
 cimport ctypes
 
 include "_cdef_helpers.pxi"
 
-version = '3.2.0'
+try:
+    # the version in pyproject.toml
+    version = _metadata.version('pytaglib')
+except _metadata.PackageNotFoundError:  # e.g. module built in-place, not installed
+    version = 'unknown'
 
 Variant = Union[None, bool, int, bytes, "VariantMap"]
 VariantMap = Mapping[str, Variant]
@@ -81,16 +86,17 @@ class Picture:
 cdef class File:
     """Class representing an audio file with metadata ("tags").
 
-    To read tags from an audio file, create a File object, passing the file's path to the
-    constructor (should be a unicode string).
+    To read tags from an audio file, create a File object, passing the file's path to
+    the constructor (should be a unicode string).
 
     The tags are stored in the attribute ``tags`` as a dict mapping strings (tag names)
     to lists of strings (tag values).
 
-    If the file contains some metadata that is not supported by pytaglib or not representable
-    as strings (e.g. cover art, proprietary data written by some programs, ...), according
-    identifiers will be placed into the ``unsupported`` attribute of the File object. Using the
-    method ``removeUnsupportedProperties``, some or all of those can be removed.
+    If the file contains some metadata that is not supported by pytaglib or not
+    representable as strings (e.g. cover art, proprietary data written by some programs,
+    ...), according identifiers will be placed into the ``unsupported`` attribute of the
+    File object. Using the method ``removeUnsupportedProperties``, some or all of those
+    can be removed.
 
     Additionally, the readonly attributes ``length``, ``bitrate``, ``sampleRate``, and
     ``channels`` are available with their obvious meanings.
@@ -124,7 +130,11 @@ cdef class File:
             path = Path(path)
         self.path = path
         self.cFile = ctypes.make_fileref(str(path))
-        if self.cFile is NULL or self.cFile.file() is NULL or not self.cFile.file().isValid():
+        if (
+            self.cFile is NULL
+            or self.cFile.file() is NULL
+            or not self.cFile.file().isValid()
+        ):
             raise OSError(f'Could not read file {path}')
 
     def __init__(self, path: Path | str | bytes, save_on_exit: bool = False) -> None:
@@ -134,10 +144,10 @@ cdef class File:
         self.save_on_exit = save_on_exit
 
     cdef void readProperties(self):
-        """Convert the Taglib::PropertyMap of the wrapped Taglib::File object into a python dict.
+        """Convert the wrapped Taglib::File's Taglib::PropertyMap into a python dict.
 
-        This method is not accessible from Python, and is called only once, immediately after
-        object creation.
+        This method is not accessible from Python, and is called only once, immediately
+        after object creation.
         """
 
         cdef:
@@ -152,9 +162,9 @@ cdef class File:
     def save(self) -> dict[str, str]:
         """Store the tags currently held in the ``tags`` attribute into the file.
 
-        If some tags cannot be stored because the underlying metadata format does not support them,
-        the unsuccessful tags are returned as a "sub-dictionary" of ``self.tags`` which will be
-        empty if everything is ok.
+        If some tags cannot be stored because the underlying metadata format does not
+        support them, the unsuccessful tags are returned as a "sub-dictionary" of
+        ``self.tags`` which will be empty if everything is ok.
 
         Returns:
             Dict of tags that could not be saved (empty if all saved successfully).
@@ -167,13 +177,14 @@ cdef class File:
         self.check_writable()
         cdef:
             ctypes.PropertyMap cTagdict, cRemaining
-            ctypes.String cKey, cValue
+            ctypes.String cKey
 
         # populate cTagdict with the contents of self.tags
         for key, values in self.tags.items():
             cKey = toCStr(key.upper())
             if isinstance(values, (bytes, str)):
-                # the user has accidentally used a single tag value instead a length-1 list
+                # the user has accidentally used a single tag value instead of a
+                # length-1 list
                 values = [values]
             for value in values:
                 cTagdict[cKey].append(toCStr(value))
@@ -223,7 +234,9 @@ cdef class File:
             ValueError: If the file is closed.
         """
         self.check_closed()
-        cdef ctypes.List[ctypes.VariantMap] props = self.cFile.complexProperties(toCStr(key))
+        cdef ctypes.List[ctypes.VariantMap] props = self.cFile.complexProperties(
+            toCStr(key)
+        )
         return variant_map_to_list(props)
 
     def set_complex_properties(self, key: str, value: Iterable[VariantMap]) -> bool:
@@ -243,19 +256,24 @@ cdef class File:
             OSError: If the file is read-only.
         """
         self.check_writable()
-        cdef ctypes.List[ctypes.VariantMap] cProps = list_to_variant_map_list(list(value))
+        cdef ctypes.List[ctypes.VariantMap] cProps = list_to_variant_map_list(
+            list(value)
+        )
         return self.cFile.setComplexProperties(toCStr(key), cProps)
 
     @property
     def pictures(self) -> list[Picture]:
         """Get embedded pictures (cover art) from the file.
 
-        This is a convenience method for the complex_properties interface that only works for pictures.
+        This is a convenience method for the complex_properties interface that only
+        works for pictures.
 
         Returns:
             List of Picture objects, empty if no pictures embedded.
         """
-        return [Picture._from_variant_map(d) for d in self.complex_properties('PICTURE')]
+        return [
+            Picture._from_variant_map(d) for d in self.complex_properties('PICTURE')
+        ]
 
     @pictures.setter
     def pictures(self, value: Iterable[Picture]) -> None:
@@ -263,7 +281,8 @@ cdef class File:
 
         Set to an empty list to remove all pictures.
 
-        This is a convenience method for the complex_properties interface that only works for pictures.
+        This is a convenience method for the complex_properties interface that only
+        works for pictures.
 
         Args:
             value: List of Picture objects.
@@ -322,7 +341,7 @@ cdef class File:
 
     cdef void check_writable(self):
         if self.readOnly:
-            raise OSError(f'File is read-only.')
+            raise OSError('File is read-only.')
 
     def __enter__(self) -> File:
         return self
@@ -334,6 +353,7 @@ cdef class File:
 
     def __repr__(self) -> str:
         return f"File('{self.path}')"
+
 
 def taglib_version() -> tuple[int, int]:
     """Get Taglib major and minor version as a 2-tuple.

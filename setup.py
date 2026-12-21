@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # Copyright 2019 Michael Helmling, michaelhelmling@posteo.de
 #
 # This program is free software; you can redistribute it and/or modify
@@ -12,7 +11,7 @@ import sys
 from pathlib import Path
 
 from Cython.Build import cythonize
-from setuptools import setup, Extension
+from setuptools import Extension, setup
 
 src = Path("src")
 
@@ -32,11 +31,17 @@ def extension_kwargs():
             raise FileNotFoundError(f"{taglib_lib} not found")
         result["define_macros"] = [("TAGLIB_STATIC", None)]
         result["extra_objects"] = [str(taglib_lib)]
+        # static zlib built by build_native_taglib.py
+        zlib_lib = taglib_install_dir / "lib" / "libzs.lib"
+        if zlib_lib.exists():
+            result["extra_objects"].append(str(zlib_lib))
         result["extra_compile_args"] = ["/std:c++17"]
     else:
         # On unix systems, use the dynamic library. Still, add the (default) TAGLIB_HOME
         # to allow overriding system taglib with custom build.
-        result["libraries"] = ["tag"]
+        # With a static TagLib from build_native_taglib.py, libz.a is found in
+        # TAGLIB_HOME first; otherwise the system zlib is used.
+        result["libraries"] = ["tag", "z"]
         result["library_dirs"] = [
             str(taglib_install_dir / "lib"),
             str(taglib_install_dir / "lib64"),

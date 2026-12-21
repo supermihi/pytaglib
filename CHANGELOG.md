@@ -1,36 +1,52 @@
 # Changelog
-# pytaglib 3.2.0 (2026-02-03)
+
+## Unreleased
+
+- [!229](https://github.com/supermihi/pytaglib/pull/229): **security:** bump bundled TagLib (in wheels) from 2.1.1 to 2.3.2, fixing unbounded recursion and resource exhaustion (DoS) from crafted files; bump bundled utfcpp to 4.2.0
+- [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Python 3.15 (including free-threaded 3.15t) and PyPy 3.12
+- [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Intel macOS again, and natively for ARM64 Linux and Windows
+- [!229](https://github.com/supermihi/pytaglib/pull/229): bump Cython to 3.3.2 and cibuildwheel to 4.3.5
+- [!230](https://github.com/supermihi/pytaglib/pull/230): build the bundled TagLib (in wheels) with zlib 1.4, so compressed ID3v2 frames (e.g. pictures) can be read
+- [!230](https://github.com/supermihi/pytaglib/pull/230): remove the `tests` extra; test dependencies are now in the `dev` dependency group (PEP 735)
+- [!230](https://github.com/supermihi/pytaglib/pull/230): development tooling: lint Markdown (rumdl), spelling (typos), Python (ruff) and Cython (cython-lint) in CI; add a pre-commit config
+
+## pytaglib 3.2.0 (2026-02-03)
+
 - [!199](https://github.com/supermihi/pytaglib/pull/199): add support for embedded pictures and other binary data
 - drop support for Python 3.9 (EOL)
 - fix: add C++17 flag for MSVC on Windows
 - bump Cython to 3.2.4
 - bump cibuildwheel to 3.3.0
 
-# pytaglib 3.1.0 (2025-11-17)
+## pytaglib 3.1.0 (2025-11-17)
+
 Annual modernization release. Most relevant changes:
 
 - build wheels for recent Python versions (up to 3.14)
 - build wheels for PyPy again
 - bump bundled taglib (in wheels) to v2.1.1
 
+Pull requests:
 
 - [!183](https://github.com/supermihi/pytaglib/pull/183): re-enable binary wheels for PyPy
 - [!180](https://github.com/supermihi/pytaglib/pull/180): remove deprecated Cython IF by implementing custom C++ FileRef factory
 - [!181](https://github.com/supermihi/pytaglib/pull/181): no longer build for Mac OS 13
 - [!182](https://github.com/supermihi/pytaglib/pull/182): bump bundled taglib to v2.1.1 and bundled utfcpp to 4.0.8
 
-# pytaglib 3.0.1 (2025-03-21)
+## pytaglib 3.0.1 (2025-03-21)
+
 - [!155](https://github.com/supermihi/pytaglib/pull/155): build wheels for Python 3.13 and MacOS 15
 
-# pytaglib 3.0.0 (2024-03-16)
+## pytaglib 3.0.0 (2024-03-16)
 
-This is the first release of pytaglib that targets [Taglib 2.0](https://github.com/taglib/taglib/releases/tag/v2.0),
-a major upgrade of the underlying C++ Taglib library.
+This is the first release of pytaglib that targets [Taglib 2.0](https://github.com/taglib/taglib/releases/tag/v2.0), a major upgrade of the underlying C++ Taglib library.
 
 - [!125](https://github.com/supermihi/pytaglib/pull/125): stop building wheels for out-of-support Python versions 3.6 and 3.7
+
 - [!123](https://github.com/supermihi/pytaglib/pull/123): upgrade to Taglib 2.0
 
   Thanks to [Urs Fleisch](https://github.com/ufleisch) for help
+
 - [#135](https://github.com/supermihi/pytaglib/pull/135): natively build arm64 wheels on macos-14 runner
 
 ## pytaglib 2.1.0 (2023-11-17)
@@ -44,15 +60,13 @@ a major upgrade of the underlying C++ Taglib library.
 - update Taglib version for binary wheels to 1.13
 - improve `build_taglib.py` helper script (now supports all platforms)
 - add `taglib_version()` to the `taglib` module
-- bundle native Taglib whith binary wheels (even on Unix). This enables to use the latest Taglib version (distributions often ship outdated
-  versions) and removes native dependencies.
-- use [cibuildwheel](https://cibuildwheel.readthedocs.io) to provide binary wheels for a multitude of platform / Python version combinations
-  (fixes #101 #105)
+- bundle native Taglib with binary wheels (even on Unix). This enables to use the latest Taglib version (distributions often ship outdated versions) and removes native dependencies.
+- use [cibuildwheel](https://cibuildwheel.readthedocs.io) to provide binary wheels for a multitude of platform / Python version combinations (fixes #101 #105)
 - allow using `File` as a context manager, optionally saving on exit
 - new property `File.is_closed`
 - fix #94: Accept `os.PathLike` in constructor
 
-### Breaking Changes:
+### Breaking Changes
 
 - `File.path` is now a `Path` object
 
@@ -125,8 +139,7 @@ This is a non-feature release (no change to the code base)
 
 ## pytaglib 1.0.2 (2015/03/15)
 
-- ensure that pyprinttags removes unsupported properties only when user enters 'y' or 'yes'
-  (thanks to lahwaacz)
+- ensure that pyprinttags removes unsupported properties only when user enters 'y' or 'yes' (thanks to lahwaacz)
 - fix a typo in the readme (thanks to panzl)
 
 ## pytaglib 1.0.1 (2015/03/09)
@@ -137,12 +150,9 @@ This is a non-feature release (no change to the code base)
 
 ## pytaglib 1.0 (2015/01/03)
 
-- as the library has been used for several years now without any known
-  bugs, I declare it as stable.
-- cleaned up source. Especially simplified several statements due to improvements
-  in recent Cython versions.
-- The workaround for MPEG files with taglib <= 1.8 is now forced disabled if taglib version >= 1.9
-  is detected.
+- as the library has been used for several years now without any known bugs, I declare it as stable.
+- cleaned up source. Especially simplified several statements due to improvements in recent Cython versions.
+- The workaround for MPEG files with taglib <= 1.8 is now forced disabled if taglib version >= 1.9 is detected.
 - update copyright dates
 
 ## pytaglib 0.4 (2014/03/29)
@@ -186,14 +196,9 @@ This is a non-feature release (no change to the code base)
 
 ## pytaglib 0.3.0 (2012/12/14)
 
-- implement a hack that works around a bug in taglib, leading
-  to several problems in connection with MP3 files with ID3v1
-  tags. Open files with `f=taglib.File(path, applyID3v2Hack=True)`
-  to ensure that MPEG files will always get updated to ID3v2 if
-  necessary. Use at your own risk!
+- implement a hack that works around a bug in taglib, leading to several problems in connection with MP3 files with ID3v1 tags. Open files with `f=taglib.File(path, applyID3v2Hack=True)` to ensure that MPEG files will always get updated to ID3v2 if necessary. Use at your own risk!
 - update documentation
-- declare development stadium as "beta" since no critical bugs
-  seem to exist.
+- declare development stadium as "beta" since no critical bugs seem to exist.
 
 ## pytaglib 0.2.5 (2012/12/05)
 

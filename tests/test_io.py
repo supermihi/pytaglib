@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2019 Michael Helmling
 #
 # This program is free software; you can redistribute it and/or modify
@@ -12,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 import taglib
 
 
@@ -29,7 +29,9 @@ def test_not_existing_file_raises(tmpdir, tmp_path):
         taglib.File(tmp_path)  # directory as Path
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="getuid() only on windows")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="os.getuid() is not available on Windows"
+)
 def test_os_error_on_save_read_only_file(test_data):
     """Ensure OSError is raised when save() is called on read-only files."""
     if os.getuid() == 0:
@@ -44,7 +46,9 @@ def test_os_error_on_save_read_only_file(test_data):
     tf.close()
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="getuid() only on windows")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="os.getuid() is not available on Windows"
+)
 def test_file_with_non_ascii_name_throws_on_readonly_save(test_data):
     """Motivated by https://github.com/supermihi/pytaglib/issues/21."""
     if os.getuid() == 0:

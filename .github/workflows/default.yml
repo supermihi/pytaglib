@@ -7,6 +7,15 @@ on:
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: run pre-commit hooks (except tests, which run in build_wheels)
+        run: uvx prek run --all-files --show-diff-on-failure
+        env:
+          SKIP: pytest
   sdist:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,26 @@
+# Run with prek (https://github.com/j178/prek) or pre-commit (https://pre-commit.com):
+#   uvx prek install       # once, installs the git hook
+#   uvx prek run -a        # manually, on all files
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/MarcoGorelli/cython-lint
+    rev: v0.22.1
+    hooks:
+      - id: cython-lint
+  - repo: https://github.com/rvben/rumdl-pre-commit
+    rev: v0.4.3
+    hooks:
+      - id: rumdl-fmt
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest
+        entry: uv run pytest -q
+        language: system
+        pass_filenames: false
+        files: ^(src/|tests/|setup\.py$|pyproject\.toml$)
