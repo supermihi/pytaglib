@@ -1,6 +1,7 @@
 """Command-line interface of the benchmarks (``uv run --project benchmarks bench``)."""
 
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -25,6 +26,8 @@ COMPARED_LIBRARIES = [Pytaglib.name, TaglibNative.name]
 """Libraries benchmarked by ``run --compare`` (the others don't depend on pytaglib)."""
 COMPARE_SELECTION = "pytaglib or native"
 """``pytest -k`` expression selecting COMPARED_LIBRARIES."""
+FREE_THREADED_SELECTION = Pytaglib.name
+"""``pytest -k`` expression of the additional free-threaded run."""
 
 
 def log(message: str) -> None:
@@ -40,6 +43,14 @@ def default_python() -> str:
     # explicit build type: uv may pick a free-threaded build for a plain "3.14"
     version = f"{sys.version_info.major}.{sys.version_info.minor}"
     return version + ("t" if sysconfig.get_config_var("Py_GIL_DISABLED") else "+gil")
+
+
+def free_threaded_python(python: str) -> str | None:
+    """The free-threaded counterpart of *python* (e.g. "3.14+gil" -> "3.14t"), or None
+    if *python* is free-threaded already or not a plain version."""
+    if m := re.fullmatch(r"(\d+\.\d+)(\+gil)?", python):
+        return m[1] + "t"
+    return None
 
 
 def git_revision(tree: Path) -> str:
@@ -180,6 +191,9 @@ def overview() -> list[HelpBlock]:
         f"The multi-threaded benchmarks process a batch of {BATCH_SIZE} files with "
         f"{', '.join(map(str, THREADS))} threads, which shows whether a library "
         "releases the GIL (or runs well on free-threaded Python).",
+        "A full run also benchmarks pytaglib (only) on the free-threaded counterpart "
+        "of the Python version (e.g. 3.14t for 3.14), shown as "
+        f"{report.REFERENCE_FT}.",
         f"Everything generated (sample files, venvs, wheels, results) goes to "
         f"{WORK.relative_to(REPO)}/, which can be deleted at any time.",
     ]
@@ -234,6 +248,11 @@ def cli() -> None:
 @click.option("--quick", is_flag=True, help="Shorter, less precise run.")
 @click.option("--smoke", is_flag=True, help="Only check that all benchmarks work.")
 @click.option("--no-report", is_flag=True, help="Don't update RESULTS.md and README.")
+@click.option(
+    "--no-free-threaded",
+    is_flag=True,
+    help="In a full run, don't also benchmark pytaglib on free-threaded Python.",
+)
 @click.argument("pytest_args", nargs=-1, type=click.UNPROCESSED)
 def run(
     compare: str | None,
@@ -242,6 +261,7 @@ def run(
     quick: bool,
     smoke: bool,
     no_report: bool,
+    no_free_threaded: bool,
     pytest_args: tuple[str, ...],
 ) -> None:
     """Build pytaglib, benchmark it, and publish the results.
@@ -249,8 +269,12 @@ def run(
     Builds a wheel of the working tree like the released ones (with a static TagLib,
     PYTAGLIB_BUNDLE_TAGLIB), installs it with the `bench` dependency group (see
     benchmarks/pyproject.toml) into a venv, and runs the benchmarks there. A full run
-    takes about 5 minutes; it writes benchmarks/RESULTS.md and the summary in
+    takes about 6 minutes; it writes benchmarks/RESULTS.md and the summary in
     README.md. Other runs don't.
+
+    A full run also builds pytaglib for the free-threaded counterpart of --python and
+    benchmarks it (pytaglib only), unless --wheel is given or --python is
+    free-threaded already.
 
     With --compare, the revision is built in a temporary git worktree and both are
     benchmarked with this checkout's benchmarks, for pytaglib and taglib-native. The
@@ -268,13 +292,24 @@ def run(
     if compare and not any(a.startswith("-k") for a in args):
         args += ["-k", COMPARE_SELECTION]
 
+    publish = not (compare or smoke or quick or no_report or pytest_args)
+
     WORK.mkdir(exist_ok=True)
     sources: dict[str, str | None] = {"base": compare} if compare else {}
     sources["head"] = wheel
     candidates = [Candidate(name, python) for name in sources]
+    run_args = [args for _ in candidates]
+    if publish and not no_free_threaded:
+        if wheel:
+            log("--wheel given: skipping the free-threaded run (needs another wheel)")
+        elif ft_python := free_threaded_python(python):
+            sources["ft"] = None
+            candidates.append(Candidate("ft", ft_python))
+            run_args.append([*args, "-k", FREE_THREADED_SELECTION])
     revisions = [c.prepare(sources[c.name]) for c in candidates]
     results = [
-        c.benchmark(rev, args) for c, rev in zip(candidates, revisions, strict=True)
+        c.benchmark(rev, a)
+        for c, rev, a in zip(candidates, revisions, run_args, strict=True)
     ]
 
     if smoke:
@@ -287,23 +322,36 @@ def run(
         (WORK / "compare.md").write_text(text + "\n", encoding="utf-8")
         log(f"comparison (also in {WORK / 'compare.md'})")
         click.echo(text)
-    elif quick or no_report or pytest_args:
+    elif not publish:
         log(f"results in {candidates[-1].results} (filtered or quick run: no report)")
     else:
-        report.publish(results[-1])
+        head, *ft = results
+        if ft:
+            head.add_free_threaded(ft[0])
+        report.publish(head)
         log(f"updated {report.RESULTS} and the summary in {report.README}")
 
 
 @cli.command("report")
 @click.argument("json_file", type=click.Path(exists=True, path_type=Path))
 @click.option("--no-readme", is_flag=True, help="Don't update the README summary.")
-def report_command(json_file: Path, no_readme: bool) -> None:
+@click.option(
+    "--free-threaded",
+    metavar="JSON",
+    type=click.Path(exists=True, path_type=Path),
+    help="Results of a run on free-threaded Python, to add to the report.",
+)
+def report_command(
+    json_file: Path, no_readme: bool, free_threaded: Path | None
+) -> None:
     """Regenerate RESULTS.md and the README summary from JSON_FILE.
 
     JSON_FILE is written by pytest-benchmark, e.g. with
     `pytest benchmarks --benchmark-json=results.json`.
     """
     results = report.Results.load(json_file)
+    if free_threaded:
+        results.add_free_threaded(report.Results.load(free_threaded))
     report.RESULTS.write_text(report.results_md(results), encoding="utf-8")
     click.echo(f"wrote {report.RESULTS}")
     if not no_readme:

@@ -18,6 +18,10 @@ uv run bench run -- -k "read and mp3"  # pytest arguments after --
 uv run bench diff before.json after.json  # table from two existing result files
 ```
 
+A full run also benchmarks pytaglib (only) on the free-threaded counterpart of the Python version (e.g. 3.14t for 3.14), with a wheel built for it; its results appear as library `pytaglib (free-threaded)`. `--no-free-threaded` skips that run.
+
+On a free-threaded build, importing an extension module that doesn't declare free-threading support re-enables the GIL **for the whole process**, which affects all libraries. The pytest header shows whether the GIL is enabled (and warns in that case). `PYTHON_GIL=0` forces it off, at your own risk.
+
 Everything the benchmarks generate (sample audio files, virtual environments, wheels, and results) goes to `benchmarks/.work`, which can be deleted at any time.
 
 ## Performance-relevant PRs

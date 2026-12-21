@@ -1,6 +1,8 @@
 """Markdown reports from pytest-benchmark JSON files.
 
 All numbers are based on the median, which is robust against scheduling outliers.
+Results of pytaglib on free-threaded Python (a separate run) can be added to those of
+a normal run; they appear as library "pytaglib (free-threaded)".
 """
 
 import json
@@ -15,6 +17,7 @@ from samples import FORMATS
 from settings import BATCH_SIZE, README, RESULTS, THREADS
 
 REFERENCE = "pytaglib"
+REFERENCE_FT = "pytaglib (free-threaded)"
 SUMMARY_THREADS = 4
 SUMMARY_FORMAT = "mp3"
 
@@ -48,6 +51,7 @@ class Results:
         self.datetime: str = data["datetime"]
         self.median: dict[Key, float] = {}
         """Median in seconds."""
+        self.free_threaded: Results | None = None
         for bench in data["benchmarks"]:
             test = bench["name"].split("[")[0]
             p = bench["params"]
@@ -68,9 +72,19 @@ class Results:
     ) -> float | None:
         return self.median.get((test, library, fmt, variant, threads))
 
+    def add_free_threaded(self, ft: Results) -> None:
+        """Add the reference library's results of a run on free-threaded Python, as
+        library REFERENCE_FT."""
+        self.free_threaded = ft
+        for (test, lib, *rest), median in ft.median.items():
+            if lib == REFERENCE:
+                self.median[(test, REFERENCE_FT, *rest)] = median
+
     def libraries(self) -> list[str]:
         present = {key[1] for key in self.median}
-        return [lib for lib in LIBRARIES if lib in present]
+        order = list(LIBRARIES)
+        order.insert(order.index(REFERENCE) + 1, REFERENCE_FT)
+        return [lib for lib in order if lib in present]
 
 
 def fmt_time(seconds: float) -> str:
@@ -148,7 +162,7 @@ def speedup(
 
 
 def linked(library: str) -> str:
-    url = LIBRARIES[library].url
+    url = LIBRARIES[library].url if library in LIBRARIES else None
     return f"[{library}]({url})" if url else library
 
 
@@ -180,7 +194,19 @@ def summary(r: Results) -> str:
         f"[^threads]: Speedup of reading {BATCH_SIZE} MP3 files with {SUMMARY_THREADS} "
         "threads compared to 1 thread (higher is better).",
     ]
+    if r.free_threaded:
+        notes.insert(1, free_threaded_note(r.free_threaded))
     return table(header, rows) + "\n\n" + "\n\n".join(notes)
+
+
+def free_threaded_note(ft: Results) -> str:
+    m = ft.machine
+    gil = " (but the GIL was enabled!)" if m.get("gil_enabled", True) else ""
+    rev = pretty_revision(m.get("pytaglib_revision"))
+    return (
+        f"{REFERENCE_FT}: the same on free-threaded {m['python_implementation']} "
+        f"{m['python_version']}{gil}, pytaglib {rev}."
+    )
 
 
 def update_readme(r: Results) -> None:
@@ -215,7 +241,13 @@ def multi_threaded_tables(r: Results, test: str) -> tuple[str, str]:
             times = [r.get(test, lib, f, None, n) for n in THREADS]
             if any(times):
                 cells = [fmt_time(t) if t else "–" for t in times]
-                absolute.append([f"{lib} ({f.upper()})", *cells])
+                # e.g. "pytaglib (MP3)", "pytaglib (free-threaded, MP3)"
+                label = (
+                    f"{lib[:-1]}, {f.upper()})"
+                    if lib.endswith(")")
+                    else f"{lib} ({f.upper()})"
+                )
+                absolute.append([label, *cells])
     header = ["", *(f"{n} thread{'s' if n > 1 else ''}" for n in THREADS)]
     return table(header, speedups), table(header, absolute)
 
@@ -233,7 +265,8 @@ def results_md(r: Results) -> str:
         f"- Machine: {machine_line(r)}\n"
         f"- pytaglib: {pretty_revision(m.get('pytaglib_revision'))}\n"
         f"- Libraries: {versions}\n"
-        f"- Date: {r.datetime[:10]}",
+        f"- Date: {r.datetime[:10]}"
+        + (f"\n- {free_threaded_note(r.free_threaded)}" if r.free_threaded else ""),
         "`uv run bench --help` describes what is measured. Times are "
         f"medians; factors in parentheses are relative to {REFERENCE} for the same "
         "format (lower is better).",
