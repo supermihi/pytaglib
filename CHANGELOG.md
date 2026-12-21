@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- [!229](https://github.com/supermihi/pytaglib/pull/229): **security:** bump bundled TagLib (in wheels) from 2.1.1 to 2.3.2, fixing unbounded recursion and resource exhaustion (DoS) from crafted files; bump bundled utfcpp to 4.2.0
+- [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Python 3.15 (including free-threaded 3.15t) and PyPy 3.12
+- [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Intel macOS again, and natively for ARM64 Linux and Windows
+- [!229](https://github.com/supermihi/pytaglib/pull/229): bump Cython to 3.3.2 and cibuildwheel to 4.3.5
+
 ## pytaglib 3.2.0 (2026-02-03)
 
 - [!199](https://github.com/supermihi/pytaglib/pull/199): add support for embedded pictures and other binary data
@@ -15,6 +22,9 @@ Annual modernization release. Most relevant changes:
 - build wheels for recent Python versions (up to 3.14)
 - build wheels for PyPy again
 - bump bundled taglib (in wheels) to v2.1.1
+
+Pull requests:
+
 - [!183](https://github.com/supermihi/pytaglib/pull/183): re-enable binary wheels for PyPy
 - [!180](https://github.com/supermihi/pytaglib/pull/180): remove deprecated Cython IF by implementing custom C++ FileRef factory
 - [!181](https://github.com/supermihi/pytaglib/pull/181): no longer build for Mac OS 13
@@ -47,7 +57,7 @@ This is the first release of pytaglib that targets [Taglib 2.0](https://github.c
 - update Taglib version for binary wheels to 1.13
 - improve `build_taglib.py` helper script (now supports all platforms)
 - add `taglib_version()` to the `taglib` module
-- bundle native Taglib whith binary wheels (even on Unix). This enables to use the latest Taglib version (distributions often ship outdated versions) and removes native dependencies.
+- bundle native Taglib with binary wheels (even on Unix). This enables to use the latest Taglib version (distributions often ship outdated versions) and removes native dependencies.
 - use [cibuildwheel](https://cibuildwheel.readthedocs.io) to provide binary wheels for a multitude of platform / Python version combinations (fixes #101 #105)
 - allow using `File` as a context manager, optionally saving on exit
 - new property `File.is_closed`
