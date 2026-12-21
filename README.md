@@ -28,7 +28,14 @@ Use your favorite Python package manager to install the `pytaglib` package. Exam
 pip install pytaglib
 ```
 
-In most cases, this should pick a provided binary wheel that bundles the native TagLib library suitable for your platform. If it doesn't, and the installation fails, see [below](#installation-notes).
+For common platforms (Linux, macOS and Windows, each on x86_64 and ARM), PyPI provides self-contained binary wheels that bundle the native TagLib library. On other platforms, pip falls back to building pytaglib from source, which requires some prerequisites; see [Building from Source](#building-from-source).
+
+### Distribution Packages
+
+Some Linux distributions package pytaglib as well:
+
+- Debian- and Ubuntu-based Linux flavors have binary packages for the Python 3 version, called `python3-taglib`. Unfortunately, they are heavily outdated, so you should install the recent version via `pip` whenever possible.
+- Arch Linux has an [AUR package](https://aur.archlinux.org/packages/python-pytaglib/) for pytaglib.
 
 ## Usage
 
@@ -80,61 +87,70 @@ For detailed API documentation, use the docstrings of the `taglib.File` class or
 
 This package also installs the `pyprinttags` script. It takes one or more files as command-line parameters and will display all known metadata of that files on the terminal.
 
-## Installation Notes
+## Building from Source
 
-Things are a bit more complicated than usual with Python because pytaglib requires the native (C++) TagLib library.
+You can build from a clone of this repository or from the source distribution (sdist) on PyPI, which pip does when no binary wheel matches.
 
-If there are no binary wheels for your platform, or you want to manually compile pytaglib, you will need to have Taglib installed with development headers, and also development tools for Python.
+Pytaglib wraps the native (C++) [TagLib](https://taglib.org) library, so building requires Python development files, a C++ compiler, [CMake](https://cmake.org) and TagLib itself. TagLib can come from two places:
 
-On Ubuntu, Mint and other Debian-Based distributions, install the `libtag-dev` and `python3-dev` packages. On Fedora and friends, these are called `taglib-devel` and `python3-devel`, respectively. On a Mac, use HomeBrew to install the `taglib` package. For Windows, see below.
+- **System TagLib** (default; Linux and macOS): the build uses an installed TagLib, version 2.0 or newer, including its development headers and CMake package config, and links it dynamically. If TagLib is installed in a non-standard location, set the `CMAKE_PREFIX_PATH` environment variable to its installation prefix.
+- **Bundled TagLib** (all platforms; required on Windows): the build downloads TagLib, compiles it, and links it statically, so the result does not depend on an installed TagLib. This is how the official wheels are built. Enable it by passing the option `-C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON` to any of the build commands below.
 
-As an alternative, run `python build_native_taglib.py` in this directory to automatically download and build the TagLib version used for the official wheels into the `lib/taglib-cpp` subdirectory (also works on Windows).
+### Prerequisites
 
-This requires Python and a suitable compiler to be installed; specific instructions are beyond the scope of this README.
+On **Linux and macOS**, install a C++ compiler and, for the system TagLib, these packages:
 
-### Linux: Distribution-Specific Packages
+- Ubuntu, Mint and other Debian-based distributions: `libtag-dev` and `python3-dev`
+- Fedora and friends: `taglib-devel` and `python3-devel`
+- macOS: `brew install taglib`
 
-- Debian- and Ubuntu-based linux flavors have binary packages for the Python 3 version, called `python3-taglib`. Unfortunately, they are heavily outdated, so you should install the recent version via `pip` whenever possible.
-- For Arch users, there is a [package](https://aur.archlinux.org/packages/python-pytaglib/) in the user repository (AUR).
-
-### Manual Compilation: General
-
-To create a binary wheel for your platform, use any PEP-517 compatible build frontend. Example using [build](https://github.com/pypa/build):
-
-```sh
-python -m build
-```
-
-or with uv:
-
-```sh
-uv build
-```
-
-which will place the wheel inside the `dist` directory.
-
-### Compilation: Windows
-
-Binary wheels are available for 64-bit Windows (x64 and ARM64), so compiling is only needed for development.
+On **Windows**:
 
 1. Install the [Build Tools for Visual Studio](https://visualstudio.microsoft.com/downloads/) (or the full Visual Studio IDE) with the _Desktop development with C++_ workload. Make sure the _C++ CMake tools for Windows_ component is selected (it is by default).
-2. Open the _Developer Command Prompt for VS_ (or _Developer PowerShell for VS_), which puts CMake on the `PATH`, and navigate to the _pytaglib_ repository.
-3. Run `python build_native_taglib.py` to download and build the TagLib version used for the official wheels.
-4. Run `pip install .` (or use `uv`, see [Development](#development)).
+2. Run all build commands from the _Developer Command Prompt for VS_ (or _Developer PowerShell for VS_), which puts the compiler and CMake on the `PATH`.
+
+### Building
+
+There are two ways to build, depending on what you need the result for:
+
+- **Build and install in one step**: pip compiles pytaglib and installs it into the current Python environment; no wheel file is kept. Run from the repository root:
+
+  ```sh
+  pip install .                                           # system TagLib
+  pip install . -C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON # bundled TagLib
+  ```
+
+  To build from the PyPI sdist instead of a repository clone, replace `.` with `pytaglib --no-binary pytaglib`. With [uv](https://docs.astral.sh/uv/), `uv pip install` takes the same arguments.
+
+  In a uv-managed project, `uv add pytaglib` builds from the sdist automatically if no wheel matches. To select the bundled TagLib there, add this to the project's `pyproject.toml`, so that it applies to every later `uv sync` as well:
+
+  ```toml
+  [tool.uv.config-settings-package]
+  pytaglib = { "cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON" }
+  ```
+
+- **Build a wheel file**: a PEP-517 build frontend such as [build](https://github.com/pypa/build) or [uv](https://docs.astral.sh/uv/) compiles pytaglib into a wheel in the `dist` directory, without installing it. You can then install that wheel with pip, e.g. on other machines with the same platform and Python version. (Wheels for publishing, which must work across Linux distributions and Python versions, are built with [cibuildwheel](https://cibuildwheel.pypa.io) instead, configured in `pyproject.toml`.) Run from the repository root:
+
+  ```sh
+  python -m build  # or: uv build
+  python -m build -C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON  # or: uv build -C …
+  ```
+
+  When creating a package for a Linux distribution, use `python -m build --wheel --no-isolation`. By default, the build frontend downloads the build dependencies (scikit-build-core, Cython, cython-cmake) from PyPI into a temporary, isolated environment; `--no-isolation` makes it use the versions installed on the system instead, as distribution build environments usually require.
 
 ## Development
 
 To start hacking (contributions welcome!), clone the repository and set up a project environment with your favorite tool. I use [uv](https://docs.astral.sh/uv/), where you should need only two commands for most workflows:
 
 ```sh
-# set up virtual environment, run cythonize, compile
+# set up virtual environment, build the extension (scikit-build-core: CMake + Cython)
 uv sync --reinstall
 
 # run tests
 uv run pytest
 ```
 
-Formatting and linting (ruff, cython-lint, rumdl) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommend running them with [prek](https://github.com/j178/prek):
+Formatting and linting (ruff, cython-lint, rumdl) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
 
 ```sh
 # install the git hook once; it then runs on every commit
