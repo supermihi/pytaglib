@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2019 Michael Helmling
 #
 # This program is free software; you can redistribute it and/or modify
@@ -10,13 +9,17 @@ import shutil
 from pathlib import Path
 
 import pytest
+
 import taglib
 
 
 @pytest.fixture
 def test_data(tmp_path):
     def result(filename):
-        """Make a temporary copy of test data file *name* (without dir) and return its full path."""
+        """Copy test data file *filename* (without dir) to a temporary location.
+
+        Returns the full path of the copy.
+        """
         source = Path(__file__).parent / "data" / filename
         target = tmp_path / filename
         shutil.copyfile(source, target)
@@ -35,6 +38,7 @@ def test_file(test_data):
 
 
 # A minimal valid 1x1 red PNG image (67 bytes)
+# fmt: off
 TINY_PNG = bytes([
     0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
     0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
@@ -43,8 +47,9 @@ TINY_PNG = bytes([
     0x00, 0x00, 0x03, 0x00, 0x01, 0x00, 0x05, 0xFE, 0xD4, 0xEF, 0x00, 0x00,
     0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82
 ])
+# fmt: on
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope="session")
 def tiny_png() -> bytes:
     return TINY_PNG

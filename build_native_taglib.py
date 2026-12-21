@@ -93,7 +93,7 @@ def get_config() -> Configuration:
     )
     parser.add_argument(
         "--cache",
-        help="temporary directory for downloads and builds; suitable to be cached in CI",
+        help="temporary directory for downloads and builds (cacheable in CI)",
         type=Path,
         default=root / "build" / "cache",
     )
@@ -125,13 +125,16 @@ def _download(url: str, target: Path, sha256sum: str = None):
         return
     the_hash = hashlib.sha256(target.read_bytes()).hexdigest()
     if the_hash != sha256sum:
-        error = f"checksum of downloaded file ({the_hash}) does not match expected hash ({sha256sum})"
+        error = (
+            f"checksum of downloaded file ({the_hash}) "
+            f"does not match expected hash ({sha256sum})"
+        )
         raise RuntimeError(error)
 
 
 def get_platform_id():
-    """Tries to generate a string that is unique for the C compiler configuration used to build
-    Python extensions.
+    """Tries to generate a string that is unique for the C compiler configuration
+    used to build Python extensions.
 
     Compiler potentially depends on:
     - OS
@@ -140,8 +143,8 @@ def get_platform_id():
     - Python version (major/minor)
     - C library type (uclib for musllinux)
 
-    In cibuildwheel, the AUDITWHEEL_PLAT environment variable is used for all of these except
-    Python version and implementation.
+    In cibuildwheel, the AUDITWHEEL_PLAT environment variable is used for all of
+    these except Python version and implementation.
     -"""
     platform_identifier = os.environ.get(
         "AUDITWHEEL_PLAT", f"{system}-{platform.machine()}"

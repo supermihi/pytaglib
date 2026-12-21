@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2011-2017 Michael Helmling
 #
 # This program is free software; you can redistribute it and/or modify

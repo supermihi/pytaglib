@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2019 Michael Helmling
 #
 # This program is free software; you can redistribute it and/or modify
@@ -12,6 +11,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 import taglib
 
 

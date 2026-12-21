@@ -48,3 +48,12 @@ enable = ["pypy"]
 line-length = 0
 reflow = true
 reflow-mode = "normalize"
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["taglib", "pyprinttags"]

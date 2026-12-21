@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
 # Copyright 2017 Michael Helmling, michaelhelmling@posteo.de
 #
 # This program is free software; you can redistribute it and/or modify
@@ -12,8 +11,8 @@ The main purpose is to show how pytaglib is used, but it also serves as a tool
 showing *all* metadata of a given while, while most taggers only display a set
 of certain tags they know.
 """
+
 import argparse
-import sys
 
 import taglib
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright 2026 Michael Helmling
 #
 # This program is free software; you can redistribute it and/or modify
@@ -15,21 +14,21 @@ def test_picture_dataclass(tiny_png):
     """Test Picture dataclass creation and attributes."""
     pic = Picture(
         data=tiny_png,
-        mime_type='image/png',
-        description='Test',
-        picture_type='Front Cover'
+        mime_type="image/png",
+        description="Test",
+        picture_type="Front Cover",
     )
     assert pic.data == tiny_png
-    assert pic.mime_type == 'image/png'
-    assert pic.description == 'Test'
-    assert pic.picture_type == 'Front Cover'
+    assert pic.mime_type == "image/png"
+    assert pic.description == "Test"
+    assert pic.picture_type == "Front Cover"
     assert pic.width is None
     assert pic.height is None
 
 
 def test_picture_defaults(tiny_png):
     """Test Picture dataclass default values."""
-    pic = Picture(data=tiny_png, mime_type='image/png')
+    pic = Picture(data=tiny_png, mime_type="image/png")
     assert pic.description == ""
     assert pic.picture_type == "Front Cover"
 
@@ -47,12 +46,14 @@ def test_mp3_set_and_get_picture(test_data, tiny_png):
 
     # Set a picture
     with taglib.File(path) as f:
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-            description='Test cover',
-            picture_type='Front Cover'
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+                description="Test cover",
+                picture_type="Front Cover",
+            )
+        ]
         f.save()
 
     # Read it back
@@ -61,9 +62,9 @@ def test_mp3_set_and_get_picture(test_data, tiny_png):
         pic = f.pictures[0]
         assert isinstance(pic, Picture)
         assert pic.data == tiny_png
-        assert pic.mime_type == 'image/png'
-        assert pic.description == 'Test cover'
-        assert pic.picture_type == 'Front Cover'
+        assert pic.mime_type == "image/png"
+        assert pic.description == "Test cover"
+        assert pic.picture_type == "Front Cover"
 
 
 def test_mp3_remove_pictures(test_data, tiny_png):
@@ -72,12 +73,14 @@ def test_mp3_remove_pictures(test_data, tiny_png):
 
     # First add a picture
     with taglib.File(path) as f:
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-            description='Test',
-            picture_type='Front Cover'
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+                description="Test",
+                picture_type="Front Cover",
+            )
+        ]
         f.save()
 
     # Verify it was added
@@ -102,16 +105,16 @@ def test_mp3_multiple_pictures(test_data, tiny_png):
         f.pictures = [
             Picture(
                 data=tiny_png,
-                mime_type='image/png',
-                description='Front',
-                picture_type='Front Cover'
+                mime_type="image/png",
+                description="Front",
+                picture_type="Front Cover",
             ),
             Picture(
                 data=tiny_png,
-                mime_type='image/png',
-                description='Back',
-                picture_type='Back Cover'
-            )
+                mime_type="image/png",
+                description="Back",
+                picture_type="Back Cover",
+            ),
         ]
         f.save()
 
@@ -124,12 +127,14 @@ def test_flac_pictures(test_data, tiny_png):
     path = test_data("testöü.flac")
 
     with taglib.File(path) as f:
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-            description='FLAC cover',
-            picture_type='Front Cover'
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+                description="FLAC cover",
+                picture_type="Front Cover",
+            )
+        ]
         f.save()
 
     with taglib.File(path) as f:
@@ -142,12 +147,14 @@ def test_m4a_pictures(test_data, tiny_png):
     path = test_data("issue46.m4a")
 
     with taglib.File(path) as f:
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-            description='',
-            picture_type='Front Cover'
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+                description="",
+                picture_type="Front Cover",
+            )
+        ]
         f.save()
 
     with taglib.File(path) as f:
@@ -160,14 +167,16 @@ def test_complex_property_keys(test_data, tiny_png):
     path = test_data("r2.mp3")
 
     with taglib.File(path) as f:
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+            )
+        ]
         f.save()
 
     with taglib.File(path) as f:
-        assert 'PICTURE' in f.complex_property_keys
+        assert "PICTURE" in f.complex_property_keys
 
 
 def test_pictures_empty_list_clears(test_data, tiny_png):
@@ -176,7 +185,7 @@ def test_pictures_empty_list_clears(test_data, tiny_png):
 
     # Add picture
     with taglib.File(path) as f:
-        f.pictures = [Picture(data=tiny_png, mime_type='image/png')]
+        f.pictures = [Picture(data=tiny_png, mime_type="image/png")]
         f.save()
 
     # Clear with empty list
@@ -212,6 +221,7 @@ def test_read_mp3_picture_compressed(test_file):
 
 
 # Expected picture data from TagLib's has-tags.m4a
+# fmt: off
 _M4A_PNG_DATA = bytes([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
     0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02,
@@ -221,7 +231,9 @@ _M4A_PNG_DATA = bytes([
     0x09, 0x01, 0x58, 0xab, 0x88, 0xdb, 0x6f, 0x00, 0x00, 0x00, 0x00, 0x49,
     0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
 ])
+# fmt: on
 
+# fmt: off
 _M4A_JPEG_DATA = bytes([
     0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
     0x01, 0x01, 0x00, 0x64, 0x00, 0x64, 0x00, 0x00, 0xff, 0xdb, 0x00, 0x43,
@@ -248,6 +260,7 @@ _M4A_JPEG_DATA = bytes([
     0x00, 0x00, 0x00, 0xff, 0xda, 0x00, 0x0c, 0x03, 0x01, 0x00, 0x02, 0x11,
     0x03, 0x11, 0x00, 0x3f, 0x00, 0x8d, 0x80, 0xb8, 0x19, 0xff, 0xd9
 ])
+# fmt: on
 
 
 def test_read_m4a_multiple_pictures(test_file):
@@ -275,7 +288,7 @@ def test_read_ogg_picture_with_dimensions(test_file):
 
     Migrated from TagLib's testReadOggPicture.
     Tests picture metadata including width and height (available for Xiph/FLAC).
-    Note: colorDepth and numColors from TagLib are not exposed in pytaglib's Picture API.
+    Note: TagLib's colorDepth and numColors are not exposed in pytaglib's Picture.
     """
     f = test_file("lowercase-fields.ogg")
     assert len(f.pictures) == 1
@@ -295,21 +308,23 @@ def test_flac_picture_with_dimensions(test_data, tiny_png):
     Migrated from TagLib's testReadWriteFlacPicture.
     Tests that picture properties (including width and height) are properly
     saved and read back from FLAC files.
-    Note: colorDepth and numColors from TagLib are not exposed in pytaglib's Picture API.
+    Note: TagLib's colorDepth and numColors are not exposed in pytaglib's Picture.
     """
     path = test_data("no-tags.flac")
 
     # Write picture with metadata
     with taglib.File(path) as f:
         assert f.pictures == []
-        f.pictures = [Picture(
-            data=tiny_png,
-            mime_type='image/png',
-            description='Embedded cover',
-            picture_type='Front Cover',
-            width=1,
-            height=1,
-        )]
+        f.pictures = [
+            Picture(
+                data=tiny_png,
+                mime_type="image/png",
+                description="Embedded cover",
+                picture_type="Front Cover",
+                width=1,
+                height=1,
+            )
+        ]
         f.save()
 
     # Read back and verify all properties
@@ -317,9 +332,9 @@ def test_flac_picture_with_dimensions(test_data, tiny_png):
         assert len(f.pictures) == 1
         pic = f.pictures[0]
         assert pic.data == tiny_png
-        assert pic.mime_type == 'image/png'
-        assert pic.description == 'Embedded cover'
-        assert pic.picture_type == 'Front Cover'
+        assert pic.mime_type == "image/png"
+        assert pic.description == "Embedded cover"
+        assert pic.picture_type == "Front Cover"
         assert pic.width == 1
         assert pic.height == 1
 
@@ -330,5 +345,3 @@ def test_flac_picture_with_dimensions(test_data, tiny_png):
 
     with taglib.File(path) as f:
         assert f.pictures == []
-
-
