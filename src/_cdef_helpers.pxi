@@ -32,7 +32,7 @@ cdef dict[str, str] propertyMapToDict(ctypes.PropertyMap map):
             dct[tag].append(toStr(value))
     return dct
 
-cdef bytes bytevector_to_bytes(ctypes.ByteVector bv):
+cdef bytes bytevector_to_bytes(const ctypes.ByteVector& bv):
     """Convert TagLib::ByteVector to Python bytes."""
     return bv.data()[:bv.size()]
 

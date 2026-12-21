@@ -9,6 +9,7 @@ from collections.abc import Mapping, Sequence, Iterable
 from dataclasses import dataclass
 from typing import Optional, Union
 
+import os
 from importlib import metadata as _metadata
 from pathlib import Path
 cimport ctypes
@@ -124,12 +125,12 @@ cdef class File:
     cdef readonly object save_on_exit
 
     def __cinit__(self, path, save_on_exit: bool = False):
-        if not isinstance(path, Path):
-            if isinstance(path, bytes):
-                path = path.decode('utf-8')
-            path = Path(path)
-        self.path = path
-        self.cFile = ctypes.make_fileref(str(path))
+        # pass the original string on if possible: str(Path) is comparatively slow
+        path_str = os.fspath(path)
+        if isinstance(path_str, bytes):
+            path_str = path_str.decode('utf-8')
+        self.path = path if isinstance(path, Path) else Path(path_str)
+        self.cFile = ctypes.make_fileref(path_str)
         if (
             self.cFile is NULL
             or self.cFile.file() is NULL

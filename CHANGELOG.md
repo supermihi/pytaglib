@@ -13,6 +13,7 @@
 - [!232](https://github.com/supermihi/pytaglib/pull/232): replace `build_native_taglib.py` by the CMake project `bundled-taglib/`, which builds the static TagLib/zlib for the wheels
 - [!232](https://github.com/supermihi/pytaglib/pull/232): **performance:** build the bundled TagLib (in wheels) with optimizations; Linux and macOS wheels of previous releases contained an unoptimized TagLib (no CMake build type was set)
 - [!235](https://github.com/supermihi/pytaglib/pull/235): harden publishing: the PyPI upload job runs in a protected GitHub environment (`pypi`)
+- **performance:** remove an extra copy of image data; avoid `pathlib.Path` round trip when opening a file from `str`
 
 ## pytaglib 3.2.0 (2026-02-03)
 

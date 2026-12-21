@@ -28,8 +28,8 @@ cdef extern from 'taglib/tbytevector.h' namespace 'TagLib':
     cdef cppclass ByteVector:
         ByteVector()
         ByteVector(const char* data, unsigned int length)
-        const char* data()
-        unsigned int size()
+        const char* data() const
+        unsigned int size() const
         cppbool isEmpty()
 
 
