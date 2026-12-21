@@ -27,8 +27,8 @@ Repository = "https://github.com/supermihi/pytaglib"
 Issues = "https://github.com/supermihi/pytaglib/issues"
 Changelog = "https://github.com/supermihi/pytaglib/blob/main/CHANGELOG.md"
 
-[project.optional-dependencies]
-tests = ["pytest>=8.1.1,<9.3.0"]
+[dependency-groups]
+dev = ["pytest>=8.1.1,<9.3.0"]
 
 [project.scripts]
 pyprinttags = "pyprinttags:script"
@@ -37,7 +37,7 @@ pyprinttags = "pyprinttags:script"
 package-dir = { "" = "src" }
 
 [tool.cibuildwheel]
-test-extras = ["tests"]
+test-groups = ["dev"]
 test-command = "pytest {project}/tests"
 before-build = "python build_native_taglib.py"
 skip = "cp38-* cp39-*"
