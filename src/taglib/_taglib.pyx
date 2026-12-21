@@ -14,7 +14,7 @@ import os
 from importlib import metadata as _metadata
 from pathlib import Path
 cimport cython
-cimport ctypes
+from taglib cimport ctypes
 
 include "_cdef_helpers.pxi"
 

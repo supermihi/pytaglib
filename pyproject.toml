@@ -31,12 +31,12 @@ Changelog = "https://github.com/supermihi/pytaglib/blob/main/CHANGELOG.md"
 dev = ["pytest>=8.1.1,<9.3.0"]
 
 [project.scripts]
-pyprinttags = "pyprinttags:script"
+pyprinttags = "taglib.cli:script"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
-# modules are installed by CMakeLists.txt; don't auto-discover packages
-wheel.packages = []
+wheel.packages = ["src/taglib"]
+wheel.exclude = ["*.pyx", "*.pxd", "*.pxi", "*.cpp", "*.hpp"]
 # the sdist contains all git-tracked files; exclude CI and tooling config
 sdist.exclude = [".github", ".pre-commit-config.yaml"]
 
@@ -61,21 +61,18 @@ src = ["src"]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["taglib", "pyprinttags"]
+known-first-party = ["taglib"]
 
 [tool.cython-lint]
 max-line-length = 88
 
 [tool.uv]
-# rebuild the extension when Cython/C++ sources change (uv run / uv sync)
+# rebuild when any build input changes (uv run / uv sync)
 cache-keys = [
     { file = "pyproject.toml" },
     { file = "CMakeLists.txt" },
-    { file = "src/*.pyx" },
-    { file = "src/*.pxd" },
-    { file = "src/*.pxi" },
-    { file = "src/*.cpp" },
-    { file = "src/*.hpp" },
+    { file = "bundled-taglib/CMakeLists.txt" },
+    { file = "src/taglib/*.*" },
 ]
 
 [tool.pytest.ini_options]

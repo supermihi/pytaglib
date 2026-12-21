@@ -81,7 +81,7 @@ Front Cover: image/jpeg, 50000 bytes
 >>> f.save()
 ```
 
-For detailed API documentation, use the docstrings of the `taglib.File` class or view the [source code](src/taglib.pyx) directly.
+For detailed API documentation, use the docstrings of the `taglib.File` class or view the [source code](src/taglib/_taglib.pyx) directly.
 
 ## `pyprinttags`
 

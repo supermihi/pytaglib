@@ -16,6 +16,7 @@
 - **performance:** remove an extra copy of image data; avoid `pathlib.Path` round trip when opening a file from `str`
 - **performance:** release the GIL while TagLib reads or writes files, so that pytaglib scales with threads; mark the module as compatible with free-threaded Python.
 - `taglib_version()` now returns the version of TagLib in use at runtime, not the one pytaglib was compiled against
+- [!231](https://github.com/supermihi/pytaglib/pull/231): `taglib` is now a package (the compiled extension is `taglib._taglib`, re-exported by `taglib`); the `pyprinttags` script moved from a separate top-level `pyprinttags` module to `taglib.cli`
 
 ## pytaglib 3.2.0 (2026-02-03)
 
