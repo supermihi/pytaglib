@@ -9,12 +9,17 @@ from collections.abc import Mapping, Sequence, Iterable
 from dataclasses import dataclass
 from typing import Optional, Union
 
+from importlib import metadata as _metadata
 from pathlib import Path
 cimport ctypes
 
 include "_cdef_helpers.pxi"
 
-version = '3.2.0'
+try:
+    # the version in pyproject.toml
+    version = _metadata.version('pytaglib')
+except _metadata.PackageNotFoundError:  # e.g. module built in-place, not installed
+    version = 'unknown'
 
 Variant = Union[None, bool, int, bytes, "VariantMap"]
 VariantMap = Mapping[str, Variant]
