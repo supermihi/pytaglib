@@ -60,3 +60,15 @@ known-first-party = ["taglib", "pyprinttags"]
 
 [tool.cython-lint]
 max-line-length = 88
+
+[tool.uv]
+# rebuild the extension when Cython/C++ sources change (uv run / uv sync)
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "setup.py" },
+    { file = "src/*.pyx" },
+    { file = "src/*.pxd" },
+    { file = "src/*.pxi" },
+    { file = "src/*.cpp" },
+    { file = "src/*.hpp" },
+]

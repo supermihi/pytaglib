@@ -7,6 +7,7 @@
 - [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Intel macOS again, and natively for ARM64 Linux and Windows
 - [!229](https://github.com/supermihi/pytaglib/pull/229): bump Cython to 3.3.2 and cibuildwheel to 4.3.5
 - [!230](https://github.com/supermihi/pytaglib/pull/230): remove the `tests` extra; test dependencies are now in the `dev` dependency group (PEP 735)
+- [!230](https://github.com/supermihi/pytaglib/pull/230): development tooling: lint Markdown (rumdl), spelling (typos), Python (ruff) and Cython (cython-lint) in CI; add a pre-commit config
 
 ## pytaglib 3.2.0 (2026-02-03)
 
