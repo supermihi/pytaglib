@@ -31,7 +31,7 @@ Changelog = "https://github.com/supermihi/pytaglib/blob/main/CHANGELOG.md"
 dev = ["pytest>=8.1.1,<9.3.0"]
 
 [project.scripts]
-pyprinttags = "taglib.cli:script"
+pyprinttags = "taglib.cli:main"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"

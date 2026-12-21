@@ -85,7 +85,29 @@ For detailed API documentation, use the docstrings of the `taglib.File` class or
 
 ## `pyprinttags`
 
-This package also installs the `pyprinttags` script. It takes one or more files as command-line parameters and will display all known metadata of that files on the terminal.
+pytaglib installs the `pyprinttags` command (also available as `python -m taglib`). It prints all metadata of one or more specified audio files:
+
+```console
+$ pyprinttags song.mp3
+song.mp3:
+  tags:
+    ARTIST = Artist
+    TITLE  = Title
+  audio:
+    length      = 222.198 s
+    bitrate     = 233 kbit/s
+    sample rate = 44100 Hz
+    channels    = 2
+  non-textual data:
+    PICTURE[0] = data=<50000 bytes>, description=, mimeType=image/jpeg, pictureType=Front Cover
+```
+
+For scripts, use `--json`:
+
+```console
+$ pyprinttags --json *.mp3 | jq -r '.tags.TITLE[0]'
+Title
+```
 
 ## Performance
 
