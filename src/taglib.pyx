@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # distutils: language = c++
+# cython: freethreading_compatible = True
 # Copyright 2021 Michael Helmling, michaelhelmling@posteo.de
 #
 # This program is free software; you can redistribute it and/or modify
@@ -12,6 +13,7 @@ from typing import Optional, Union
 import os
 from importlib import metadata as _metadata
 from pathlib import Path
+cimport cython
 cimport ctypes
 
 include "_cdef_helpers.pxi"
@@ -119,6 +121,10 @@ cdef class File:
             f.save()
     """
     cdef ctypes.FileRef *cFile
+    # Guards cFile: TagLib calls run without the GIL, so without the lock, e.g. close()
+    # in one thread could delete the FileRef while another thread is saving it. Not
+    # reentrant: methods take it once and then only use the _-prefixed cdef helpers.
+    cdef cython.pymutex _lock
     cdef public dict[str | bytes, str | bytes] tags
     cdef readonly object path
     cdef readonly list unsupported
@@ -130,7 +136,7 @@ cdef class File:
         if isinstance(path_str, bytes):
             path_str = path_str.decode('utf-8')
         self.path = path if isinstance(path, Path) else Path(path_str)
-        self.cFile = ctypes.make_fileref(path_str)
+        self.cFile = ctypes.make_fileref(path_str)  # releases the GIL while opening
         if (
             self.cFile is NULL
             or self.cFile.file() is NULL
@@ -152,9 +158,13 @@ cdef class File:
         """
 
         cdef:
-            ctypes.PropertyMap cTags = self.cFile.properties()
+            ctypes.PropertyMap cTags
             ctypes.String cString
             ctypes.StringList unsupported
+        with self._lock:
+            self._check_open()
+            with nogil:
+                cTags = self.cFile.properties()
         self.tags = propertyMapToDict(cTags)
         unsupported = cTags.unsupportedData()
         for cString in unsupported:
@@ -175,13 +185,18 @@ cdef class File:
                 insufficient rights, ...).
             ValueError: When attempting to save after the file was closed.
         """
-        self.check_writable()
         cdef:
             ctypes.PropertyMap cTagdict, cRemaining
             ctypes.String cKey
+            cppbool success
 
-        # populate cTagdict with the contents of self.tags
-        for key, values in self.tags.items():
+        # The generated setter of self.tags uses a critical section (not self._lock), so
+        # use one as well; otherwise, on free-threaded Python, another thread assigning
+        # self.tags could free the dict while we are fetching it.
+        with cython.critical_section(self):
+            tags = self.tags
+        # populate cTagdict from a copy, as other threads might modify the dict
+        for key, values in tags.copy().items():
             cKey = toCStr(key.upper())
             if isinstance(values, (bytes, str)):
                 # the user has accidentally used a single tag value instead of a
@@ -190,20 +205,24 @@ cdef class File:
             for value in values:
                 cTagdict[cKey].append(toCStr(value))
 
-        cRemaining = self.cFile.setProperties(cTagdict)
-        success = self.cFile.save()
+        with self._lock:
+            self._check_writable()
+            with nogil:
+                cRemaining = self.cFile.setProperties(cTagdict)
+                success = self.cFile.save()
         if not success:
             raise OSError('Unable to save tags: Unknown OS error')
         return propertyMapToDict(cRemaining)
 
     def removeUnsupportedProperties(self, properties):
         """This is a direct binding for the corresponding TagLib method."""
-        if not self.cFile:
-            raise ValueError('I/O operation on closed file.')
         cdef ctypes.StringList cProps
         for value in properties:
             cProps.append(toCStr(value))
-        self.cFile.removeUnsupportedProperties(cProps)
+        with self._lock:
+            self._check_open()
+            with nogil:
+                self.cFile.removeUnsupportedProperties(cProps)
 
     @property
     def complex_property_keys(self) -> Iterable[str]:
@@ -212,15 +231,17 @@ cdef class File:
         Complex properties are metadata that cannot be represented as simple strings,
         such as embedded cover art images.
 
-        Yields:
+        Returns:
             Keys of available complex properties.
         """
-        self.check_closed()
         cdef:
-            ctypes.StringList keys = self.cFile.complexPropertyKeys()
+            ctypes.StringList keys
             ctypes.String key
-        for key in keys:
-            yield toStr(key)
+        with self._lock:
+            self._check_open()
+            with nogil:
+                keys = self.cFile.complexPropertyKeys()
+        return [toStr(key) for key in keys]
 
     def complex_properties(self, key: str) -> Sequence[VariantMap]:
         """Get complex properties for a given key (e.g., "PICTURE").
@@ -234,10 +255,13 @@ cdef class File:
         Raises:
             ValueError: If the file is closed.
         """
-        self.check_closed()
-        cdef ctypes.List[ctypes.VariantMap] props = self.cFile.complexProperties(
-            toCStr(key)
-        )
+        cdef:
+            ctypes.String cKey = toCStr(key)
+            ctypes.List[ctypes.VariantMap] props
+        with self._lock:
+            self._check_open()
+            with nogil:
+                props = self.cFile.complexProperties(cKey)
         return variant_map_to_list(props)
 
     def set_complex_properties(self, key: str, value: Iterable[VariantMap]) -> bool:
@@ -256,11 +280,17 @@ cdef class File:
             ValueError: If the file is closed.
             OSError: If the file is read-only.
         """
-        self.check_writable()
-        cdef ctypes.List[ctypes.VariantMap] cProps = list_to_variant_map_list(
-            list(value)
-        )
-        return self.cFile.setComplexProperties(toCStr(key), cProps)
+        cdef:
+            ctypes.String cKey = toCStr(key)
+            ctypes.List[ctypes.VariantMap] cProps = list_to_variant_map_list(
+                list(value)
+            )
+            cppbool success
+        with self._lock:
+            self._check_writable()
+            with nogil:
+                success = self.cFile.setComplexProperties(cKey, cProps)
+        return success
 
     @property
     def pictures(self) -> list[Picture]:
@@ -298,50 +328,61 @@ cdef class File:
         Raises:
             ValueError: If the file is already closed.
         """
-        if self.is_closed:
-            raise ValueError("File already closed")
-        del self.cFile
-        self.cFile = NULL
+        with self._lock:
+            if self.cFile is NULL:
+                raise ValueError("File already closed")
+            del self.cFile
+            self.cFile = NULL
 
     def __dealloc__(self):
+        # no lock needed: no other thread can hold a reference anymore
         if self.cFile:
             del self.cFile
 
     @property
     def is_closed(self) -> bool:
-        return self.cFile is NULL
+        with self._lock:
+            return self.cFile is NULL
 
     @property
     def length(self) -> float:
-        self.check_closed()
-        return self.cFile.audioProperties().lengthInMilliseconds() / 1_000.0
+        with self._lock:
+            self._check_open()
+            return self.cFile.audioProperties().lengthInMilliseconds() / 1_000.0
 
     @property
     def bitrate(self) -> int:
-        self.check_closed()
-        return self.cFile.audioProperties().bitrate()
+        with self._lock:
+            self._check_open()
+            return self.cFile.audioProperties().bitrate()
 
     @property
     def sampleRate(self) -> int:
-        self.check_closed()
-        return self.cFile.audioProperties().sampleRate()
+        with self._lock:
+            self._check_open()
+            return self.cFile.audioProperties().sampleRate()
 
     @property
     def channels(self) -> int:
-        self.check_closed()
-        return self.cFile.audioProperties().channels()
+        with self._lock:
+            self._check_open()
+            return self.cFile.audioProperties().channels()
 
     @property
     def readOnly(self) -> bool:
-        self.check_closed()
-        return self.cFile.file().readOnly()
+        with self._lock:
+            self._check_open()
+            return self.cFile.file().readOnly()
 
-    cdef void check_closed(self):
-        if self.is_closed:
+    cdef void _check_open(self) except *:
+        """Expects the caller to hold self._lock"""
+        if self.cFile is NULL:
             raise ValueError('I/O operation on closed file.')
 
-    cdef void check_writable(self):
-        if self.readOnly:
+    cdef void _check_writable(self) except *:
+        """Expects the caller to hold self._lock"""
+        self._check_open()
+        if self.cFile.file().readOnly():
             raise OSError('File is read-only.')
 
     def __enter__(self) -> File:

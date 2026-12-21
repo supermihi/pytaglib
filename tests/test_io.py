@@ -72,3 +72,12 @@ def test_can_read_bytes_filename_non_ascii(test_data, path_map):
     tf = taglib.File(path_map(f))
     assert isinstance(tf.path, Path)
     tf.close()
+
+
+def test_str_subclass_path(test_data):
+    class StrSubclass(str):
+        pass
+
+    path = test_data("r2.mp3")
+    with taglib.File(StrSubclass(path)) as f:
+        assert f.path == Path(path)

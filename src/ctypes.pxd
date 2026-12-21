@@ -106,7 +106,7 @@ cdef extern from 'taglib/tpropertymap.h' namespace 'TagLib':
         int size()
 
 
-cdef extern from 'taglib/audioproperties.h' namespace 'TagLib':
+cdef extern from 'taglib/audioproperties.h' namespace 'TagLib' nogil:
     cdef cppclass AudioProperties:
         int lengthInMilliseconds()
         int bitrate()
@@ -119,7 +119,7 @@ cdef extern from 'taglib/audioproperties.h' namespace 'TagLib::AudioProperties':
         Average = 1
         Accurate = 2
 
-cdef extern from 'taglib/tfile.h' namespace 'TagLib':
+cdef extern from 'taglib/tfile.h' namespace 'TagLib' nogil:
     cdef cppclass File:
         AudioProperties *audioProperties()
         bint save() except +
@@ -129,7 +129,7 @@ cdef extern from 'taglib/tfile.h' namespace 'TagLib':
         PropertyMap setProperties(PropertyMap&)
         void removeUnsupportedProperties(StringList&)
 
-cdef extern from 'taglib/fileref.h' namespace 'TagLib':
+cdef extern from 'taglib/fileref.h' namespace 'TagLib' nogil:
     cdef cppclass FileRef:
         File* file()
 
@@ -147,4 +147,4 @@ cdef extern from 'taglib/taglib.h':
     int TAGLIB_MINOR_VERSION
 
 cdef extern from "fileref_factory.hpp" namespace 'TagLib':
-    FileRef* make_fileref(str path_obj)
+    FileRef* make_fileref(object path_obj)  # str or subclass
