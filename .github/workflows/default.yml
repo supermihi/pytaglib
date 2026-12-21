@@ -53,8 +53,8 @@ jobs:
       - name: cache native build artifacts
         uses: actions/cache@v6
         with:
-          path: build
-          key: taglib-${{ matrix.os }}-${{ hashFiles('build_native_taglib.py') }}
+          path: build/bundled-taglib
+          key: taglib-${{ matrix.os }}-${{ hashFiles('bundled-taglib/CMakeLists.txt') }}
       - name: build binary wheels
         uses: pypa/cibuildwheel@v4.3.5
       - name: upload wheels

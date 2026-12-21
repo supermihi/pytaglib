@@ -43,7 +43,8 @@ sdist.exclude = [".github", ".pre-commit-config.yaml"]
 [tool.cibuildwheel]
 test-groups = ["dev"]
 test-command = "pytest {project}/tests"
-before-build = "python build_native_taglib.py"
+# build a static TagLib into build/bundled-taglib once; later wheels reuse it
+config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON"}
 enable = ["pypy"]
 
 [tool.rumdl.MD013]
