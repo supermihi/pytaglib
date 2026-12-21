@@ -42,3 +42,9 @@ test-command = "pytest {project}/tests"
 before-build = "python build_native_taglib.py"
 skip = "cp38-* cp39-*"
 enable = ["pypy"]
+
+[tool.rumdl.MD013]
+# one line per paragraph / list item: flag and join soft line breaks
+line-length = 0
+reflow = true
+reflow-mode = "normalize"

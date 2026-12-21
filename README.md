@@ -24,10 +24,11 @@ For a full list of changes in this and previous releases, see the [Changelog](CH
 
 Use your favorite Python package manager to install the `pytaglib` package. Example when using [pip](https://pip.pypa.io/en/stable/):
 
-        pip install pytaglib
+```text
+    pip install pytaglib
+```
 
-In most cases, this should pick a provided binary wheel that bundles the native TagLib library suitable for your platform. If it doesn't, and the
-installation fails, see [below](#installation-notes).
+In most cases, this should pick a provided binary wheel that bundles the native TagLib library suitable for your platform. If it doesn't, and the installation fails, see [below](#installation-notes).
 
 ## Usage
 
@@ -77,28 +78,19 @@ For detailed API documentation, use the docstrings of the `taglib.File` class or
 
 ## `pyprinttags`
 
-This package also installs the `pyprinttags` script. It takes one or more files as
-command-line parameters and will display all known metadata of that files on the terminal.
-If unsupported tags (a.k.a. non-textual information) are found, they can optionally be removed
-from the file.
+This package also installs the `pyprinttags` script. It takes one or more files as command-line parameters and will display all known metadata of that files on the terminal. If unsupported tags (a.k.a. non-textual information) are found, they can optionally be removed from the file.
 
 ## Installation Notes
 
 Things are a bit more complicated than usual with Python because pytaglib requires the native (C++) TagLib library.
 
-If there are no binary wheels for your platform, or you want to manually
-compile pytaglib, you will need to have Taglib installed with development headers,
-and also development tools for Python.
+If there are no binary wheels for your platform, or you want to manually compile pytaglib, you will need to have Taglib installed with development headers, and also development tools for Python.
 
-On Ubuntu, Mint and other Debian-Based distributions, install
-the `libtag1-dev` and `python-dev` packages. On Fedora and friends, these are called `taglib-devel` and `python-devel`, respectively. On a Mac, use HomeBrew to install the `taglib` package. For Windows, see below.
+On Ubuntu, Mint and other Debian-Based distributions, install the `libtag1-dev` and `python-dev` packages. On Fedora and friends, these are called `taglib-devel` and `python-devel`, respectively. On a Mac, use HomeBrew to install the `taglib` package. For Windows, see below.
 
-As an alternative, run `python build_native_taglib.py` in this directory to
-automatically download and build the latest Taglib version into the `lib/taglib-cpp` subdirectory (also works on
-Windows).
+As an alternative, run `python build_native_taglib.py` in this directory to automatically download and build the latest Taglib version into the `lib/taglib-cpp` subdirectory (also works on Windows).
 
-This requires Python and a suitable compiler to be installed; specific instructions are beyond the
-scope of this README.
+This requires Python and a suitable compiler to be installed; specific instructions are beyond the scope of this README.
 
 ### Linux: Distribution-Specific Packages
 
@@ -109,11 +101,15 @@ scope of this README.
 
 To create a binary wheel for your platform, use any PEP-517 compatible build frontend. Example using [build](https://github.com/pypa/build):
 
-        python -m build
+```text
+    python -m build
+```
 
 or with uv:
 
-        uv build
+```text
+    uv build
+```
 
 which will place the wheel inside the `dist` directory.
 
@@ -132,13 +128,14 @@ Then:
 
 To start hacking (contributions welcome!), clone the repository and set up a project environment with your favorite tool. I use [uv](https://docs.astral.sh/uv/), where you should need only two commands for most workflows:
 
-    # set up virtual environment, run cythonize, compile
-    $ uv sync --reinstall
+```text
+# set up virtual environment, run cythonize, compile
+$ uv sync --reinstall
 
-    # run tests
-    $ uv run pytest
+# run tests
+$ uv run pytest
+```
+
 ## Contact
 
-For bug reports or feature requests, please use the
-[issue tracker](https://github.com/supermihi/pytaglib/issues) on GitHub. For anything else, contact
-me by [email](mailto:michaelhelmling@posteo.de).
+For bug reports or feature requests, please use the [issue tracker](https://github.com/supermihi/pytaglib/issues) on GitHub. For anything else, contact me by [email](mailto:michaelhelmling@posteo.de).
