@@ -87,6 +87,27 @@ For detailed API documentation, use the docstrings of the `taglib.File` class or
 
 This package also installs the `pyprinttags` script. It takes one or more files as command-line parameters and will display all known metadata of that files on the terminal.
 
+## Performance
+
+The table compares typical operations with other Python tagging libraries, and with using TagLib from C++ directly (`taglib-native`), using a wheel built like the released ones. See [benchmarks](benchmarks/README.md) for details and [all results](benchmarks/RESULTS.md).
+
+<!-- benchmark-summary-start -->
+
+|                                                 |            read | read (with cover) |      read cover |          write | read, 4 threads [^threads] |
+| ----------------------------------------------- | --------------: | ----------------: | --------------: | -------------: | -------------------------: |
+| pytaglib                                        |    46.1 µs (1×) |      68.2 µs (1×) |     101 µs (1×) |     94 µs (1×) |                      0.48× |
+| [taglib-native](https://taglib.org)             | 35.7 µs (0.77×) |   56.7 µs (0.83×) | 62.4 µs (0.62×) | 75.2 µs (0.8×) |                       3.8× |
+| [mutagen](https://github.com/quodlibet/mutagen) |   408 µs (8.9×) |     632 µs (9.3×) |   570 µs (5.6×) |  502 µs (5.3×) |                       0.5× |
+| [tinytag](https://github.com/tinytag/tinytag)   |  63.3 µs (1.4×) |      68.1 µs (1×) | 98.8 µs (0.97×) |              – |                      0.78× |
+| [eyed3](https://github.com/nicfit/eyeD3)        |   440 µs (9.5×) |      993 µs (15×) |   539 µs (5.3×) |   999 µs (11×) |                      0.88× |
+| [pyav](https://github.com/PyAV-Org/PyAV)        |    531 µs (12×) |    12.9 ms (189×) |    13 ms (128×) |              – |                       3.8× |
+
+13th Gen Intel(R) Core(TM) i7-1360P, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
+
+[^threads]: Speedup of reading 64 MP3 files with 4 threads compared to 1 thread (higher is better).
+
+<!-- benchmark-summary-end -->
+
 ## Building from Source
 
 You can build from a clone of this repository or from the source distribution (sdist) on PyPI, which pip does when no binary wheel matches.
@@ -158,6 +179,8 @@ uvx prek install
 ```
 
 If your PR changes anything user-visible, add a line to the _Unreleased_ section at the top of the [Changelog](CHANGELOG.md).
+
+In any PR that may affect performane, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
 
 ### Use of AI Coding Tools
 
