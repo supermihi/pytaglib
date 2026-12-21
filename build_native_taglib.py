@@ -20,6 +20,11 @@ utfcpp_url = (
 )
 utfcpp_sha256sum = "54a8e96ea835a7359e8e53d03e30e9833d51350cc4615ff53f8449ef19ee46ab"
 
+# zlib is needed for compressed ID3v2 frames; built statically and linked into TagLib
+zlib_version = "1.4"
+zlib_url = f"https://github.com/madler/zlib/releases/download/v{zlib_version}/zlib-{zlib_version}.tar.xz"
+zlib_sha256sum = "4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c"
+
 root = Path(__file__).resolve().parent
 
 system = platform.system()
@@ -30,12 +35,15 @@ def run_script():
 
     _download(taglib_url, config.taglib_tarball, taglib_sha256sum)
     _download(utfcpp_url, config.utfcpp_tarball, utfcpp_sha256sum)
+    _download(zlib_url, config.zlib_tarball, zlib_sha256sum)
 
     if config.force or not config.taglib_extract_dir.exists():
         _del_if_exists(config.taglib_extract_dir)
         _del_if_exists(config.utfcpp_extract_dir)
+        _del_if_exists(config.zlib_extract_dir)
         _extract(config.taglib_tarball, config.taglib_extract_dir)
         _extract(config.utfcpp_tarball, config.utfcpp_extract_dir)
+        _extract(config.zlib_tarball, config.zlib_extract_dir)
         shutil.copytree(
             config.utfcpp_extract_dir,
             config.taglib_extract_dir / "3rdparty" / "utfcpp",
@@ -44,7 +52,8 @@ def run_script():
 
     if config.force or not config.taglib_install_dir.exists():
         _del_if_exists(config.taglib_install_dir)
-        cmake_config(config.taglib_extract_dir, config.taglib_install_dir)
+        zlib_library = build_zlib(config.zlib_extract_dir, config.taglib_install_dir)
+        cmake_config(config.taglib_extract_dir, config.taglib_install_dir, zlib_library)
         cmake_build(config.taglib_extract_dir)
 
     _del_if_exists(config.target_dir)
@@ -67,6 +76,10 @@ class Configuration:
         return self.cache_dir / f"utfcpp-{utfcpp_version}.tar.gz"
 
     @property
+    def zlib_tarball(self):
+        return self.cache_dir / f"zlib-{zlib_version}.tar.xz"
+
+    @property
     def platform_dir(self):
         return self.cache_dir / self.platform_id
 
@@ -77,6 +90,10 @@ class Configuration:
     @property
     def utfcpp_extract_dir(self):
         return self.platform_dir / f"utfcpp-{utfcpp_version}"
+
+    @property
+    def zlib_extract_dir(self):
+        return self.platform_dir / f"zlib-{zlib_version}"
 
     @property
     def taglib_install_dir(self):
@@ -172,14 +189,50 @@ def _cmake(cwd: Path, *args):
     return subprocess.run(["cmake", *args], cwd=cwd, check=True)
 
 
-def cmake_config(source_dir: Path, install_dir: Path):
-    print("running cmake ...")
-    args = ["-DWITH_ZLIB=OFF"]  # todo fix building wheels with zlib support
+def _platform_args() -> list[str]:
     if system == "Windows":
         arch = "ARM64" if platform.machine().upper() == "ARM64" else "x64"
-        args += ["-A", arch]
-    elif system == "Linux":
-        args.append("-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
+        return ["-A", arch]
+    if system == "Linux":
+        return ["-DCMAKE_POSITION_INDEPENDENT_CODE=ON"]
+    return []
+
+
+def zlib_library_path(install_dir: Path) -> Path:
+    """Path of the static zlib library as installed by zlib's CMake build."""
+    name = "libzs.lib" if system == "Windows" else "libz.a"
+    return install_dir / "lib" / name
+
+
+def build_zlib(source_dir: Path, install_dir: Path) -> Path:
+    """Build a static zlib and install it into `install_dir`. Returns the library."""
+    print("building zlib ...")
+    build_dir = source_dir / "build"
+    args = [
+        *_platform_args(),
+        "-DZLIB_BUILD_SHARED=OFF",
+        "-DZLIB_BUILD_TESTING=OFF",
+        "-DCMAKE_INSTALL_LIBDIR=lib",
+        f"-DCMAKE_INSTALL_PREFIX={install_dir}",
+        "-S",
+        ".",
+        "-B",
+        str(build_dir),
+    ]
+    _cmake(source_dir, *args)
+    _cmake(source_dir, "--build", str(build_dir), "--config", "Release")
+    _cmake(source_dir, "--install", str(build_dir), "--config", "Release")
+    library = zlib_library_path(install_dir)
+    if not library.exists():
+        raise FileNotFoundError(f"zlib build did not produce {library}")
+    return library
+
+
+def cmake_config(source_dir: Path, install_dir: Path, zlib_library: Path):
+    print("running cmake ...")
+    args = _platform_args()
+    args.append(f"-DZLIB_INCLUDE_DIR={install_dir / 'include'}")
+    args.append(f"-DZLIB_LIBRARY={zlib_library}")
     args.append("-DBUILD_TESTING=OFF")
     args.append(f"-DCMAKE_INSTALL_PREFIX={install_dir}")
     args.append(f"-DCMAKE_CXX_FLAGS=-I{source_dir / '3rdparty' / 'utfcpp' / 'source'}")

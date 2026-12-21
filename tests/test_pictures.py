@@ -4,6 +4,8 @@
 # it under the terms of the GNU General Public License version 3 as
 # published by the Free Software Foundation
 #
+import os
+
 import pytest
 
 import taglib
@@ -210,6 +212,8 @@ def test_read_mp3_picture_compressed(test_file):
     f = test_file("compressed_id3_frame.mp3")
     if len(f.pictures) == 0:
         f.close()
+        if os.environ.get("CIBUILDWHEEL"):
+            pytest.fail("bundled TagLib in wheels must be built with zlib support")
         pytest.skip("TagLib built without zlib support for compressed ID3 frames")
     assert len(f.pictures) == 1
     pic = f.pictures[0]
