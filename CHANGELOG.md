@@ -9,6 +9,9 @@
 - [!230](https://github.com/supermihi/pytaglib/pull/230): build the bundled TagLib (in wheels) with zlib 1.4, so compressed ID3v2 frames (e.g. pictures) can be read
 - [!230](https://github.com/supermihi/pytaglib/pull/230): remove the `tests` extra; test dependencies are now in the `dev` dependency group (PEP 735)
 - [!230](https://github.com/supermihi/pytaglib/pull/230): development tooling: lint Markdown (rumdl), spelling (typos), Python (ruff) and Cython (cython-lint) in CI; add a pre-commit config
+- [!232](https://github.com/supermihi/pytaglib/pull/232): switch the build backend from setuptools to [scikit-build-core](https://scikit-build-core.readthedocs.io) (CMake); TagLib is located via its CMake package config, honoring `CMAKE_PREFIX_PATH`; `-C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON` builds a bundled static TagLib. **Breaking for source builds:** the `TAGLIB_HOME` environment variable and the implicit `lib/taglib-cpp` lookup are gone; use `CMAKE_PREFIX_PATH` or the bundling option instead
+- [!232](https://github.com/supermihi/pytaglib/pull/232): replace `build_native_taglib.py` by the CMake project `bundled-taglib/`, which builds the static TagLib/zlib for the wheels
+- [!232](https://github.com/supermihi/pytaglib/pull/232): **performance:** build the bundled TagLib (in wheels) with optimizations; Linux and macOS wheels of previous releases contained an unoptimized TagLib (no CMake build type was set)
 
 ## pytaglib 3.2.0 (2026-02-03)
 
