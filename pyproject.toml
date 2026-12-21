@@ -40,7 +40,6 @@ package-dir = { "" = "src" }
 test-groups = ["dev"]
 test-command = "pytest {project}/tests"
 before-build = "python build_native_taglib.py"
-skip = "cp38-* cp39-*"
 enable = ["pypy"]
 
 [tool.rumdl.MD013]
