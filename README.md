@@ -2,14 +2,14 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pytaglib.svg)](https://pypi.org/project/pytaglib/)
 
-pytaglib is a [Python](https://www.python.org) audio tagging library. It is cross-platform and very simple to use yet fully featured:
+pytaglib is a [fast](#performance) Python audio tagging library. It is very simple to use yet fully featured:
 
-- [supports more than a dozen file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
+- [supports about 20 file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
 - supports arbitrary, non-standard tag names,
 - supports multiple values per tag,
 - supports reading and writing embedded pictures (cover art).
 
-pytaglib is a very thin wrapper around the fast and rock-solid [TagLib](https://taglib.org/) C++ library.
+pytaglib is a very thin wrapper around the mature, widely used [TagLib](https://taglib.org/) C++ library. It supports CPython (including free-threaded) and PyPy on Linux, macOS, and Windows.
 
 ## News
 
