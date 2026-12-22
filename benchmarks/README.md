@@ -22,6 +22,8 @@ A full run also benchmarks pytaglib (only) on the free-threaded counterpart of t
 
 On a free-threaded build, importing an extension module that doesn't declare free-threading support re-enables the GIL **for the whole process**, which affects all libraries. The pytest header shows whether the GIL is enabled (and warns in that case). `PYTHON_GIL=0` forces it off, at your own risk.
 
+`bench run` sets `GLIBC_TUNABLES` so that glibc's `malloc` keeps freed memory instead of returning it to the kernel (Linux with glibc only; a value you set yourself takes precedence). With the default settings, it depends on the heap layout whether the large buffers for cover art are returned and page-faulted in again for every file, which randomly makes writing files with cover art up to 3 times slower. The setting makes results reproducible, but absolute times can be lower than in an application using the defaults.
+
 Everything the benchmarks generate (sample audio files, virtual environments, wheels, and results) goes to `benchmarks/.work`, which can be deleted at any time.
 
 ## Performance-relevant PRs
@@ -42,5 +44,7 @@ When working on the benchmarks themselves, run them directly with pytest, using 
 uv run --group dev pytest . -k "read and mp3"
 uv run --group dev pytest . --benchmark-disable  # without timing
 ```
+
+This doesn't set `GLIBC_TUNABLES` (see above), so don't rely on the timings for files with cover art.
 
 The native baseline is then compiled against `build/bundled-taglib` (if present) or the system TagLib.

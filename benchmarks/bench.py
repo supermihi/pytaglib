@@ -28,6 +28,18 @@ COMPARE_SELECTION = "pytaglib or native"
 """``pytest -k`` expression selecting COMPARED_LIBRARIES."""
 FREE_THREADED_SELECTION = Pytaglib.name
 """``pytest -k`` expression of the additional free-threaded run."""
+GLIBC_TUNABLES = ":".join(
+    [
+        "glibc.malloc.mmap_threshold=33554432",  # 32 MiB, the maximum
+        "glibc.malloc.trim_threshold=536870912",  # 512 MiB
+    ]
+)
+"""Keep glibc's malloc from returning freed memory to the kernel.
+
+By default, it depends on the heap layout, i.e. on what the process did before, whether
+the large buffers for cover art are returned after every operation and page-faulted in
+again by the next one. That randomly makes writing such files up to 3 times slower.
+"""
 
 
 def log(message: str) -> None:
@@ -145,6 +157,7 @@ class Candidate:
     def benchmark(self, revision: str, pytest_args: Sequence[str]) -> report.Results:
         env = dict(os.environ)
         env["PYTAGLIB_BENCH_REVISION"] = revision
+        env.setdefault("GLIBC_TUNABLES", GLIBC_TUNABLES)  # ignored by other libcs
         log(f"running benchmarks ({self.name}: pytaglib {revision})")
         sh(
             [

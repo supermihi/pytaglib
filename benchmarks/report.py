@@ -291,12 +291,22 @@ def results_md(r: Results) -> str:
 
 def compare(before: Results, after: Results, library: str) -> str:
     """Markdown table: median times of *library* in two runs, per operation/format."""
+    cases: list[tuple[str, str, str | None, int | None]] = [
+        (title, test, variant, None)
+        for (test, variant), title in SINGLE_THREADED.items()
+    ]
+    cases += [
+        (f"{title} ({BATCH_SIZE} files, {n} threads)", test, None, n)
+        for test, title in MULTI_THREADED.items()
+        for n in THREADS
+        if n > 1  # a single thread is covered by the single-threaded benchmarks
+    ]
     rows = []
-    for (test, variant), title in SINGLE_THREADED.items():
+    for title, test, variant, threads in cases:
         row = [title]
         for f in FORMATS:
-            b = before.get(test, library, f, variant)
-            a = after.get(test, library, f, variant)
+            b = before.get(test, library, f, variant, threads)
+            a = after.get(test, library, f, variant, threads)
             if a and b:
                 row.append(f"{fmt_time(b)} → {fmt_time(a)} ({fmt_factor(b / a)})")
             else:
