@@ -93,16 +93,16 @@ The table compares typical operations with other Python tagging libraries, and w
 
 <!-- benchmark-summary-start -->
 
-|                                                 |            read | read (with cover) |      read cover |          write | read, 4 threads [^threads] |
-| ----------------------------------------------- | --------------: | ----------------: | --------------: | -------------: | -------------------------: |
-| pytaglib                                        |    46.1 µs (1×) |      68.2 µs (1×) |     101 µs (1×) |     94 µs (1×) |                      0.48× |
-| [taglib-native](https://taglib.org)             | 35.7 µs (0.77×) |   56.7 µs (0.83×) | 62.4 µs (0.62×) | 75.2 µs (0.8×) |                       3.8× |
-| [mutagen](https://github.com/quodlibet/mutagen) |   408 µs (8.9×) |     632 µs (9.3×) |   570 µs (5.6×) |  502 µs (5.3×) |                       0.5× |
-| [tinytag](https://github.com/tinytag/tinytag)   |  63.3 µs (1.4×) |      68.1 µs (1×) | 98.8 µs (0.97×) |              – |                      0.78× |
-| [eyed3](https://github.com/nicfit/eyeD3)        |   440 µs (9.5×) |      993 µs (15×) |   539 µs (5.3×) |   999 µs (11×) |                      0.88× |
-| [pyav](https://github.com/PyAV-Org/PyAV)        |    531 µs (12×) |    12.9 ms (189×) |    13 ms (128×) |              – |                       3.8× |
+|                                                 |            read | read (with cover) |     read cover |          write | read, 4 threads [^threads] |
+| ----------------------------------------------- | --------------: | ----------------: | -------------: | -------------: | -------------------------: |
+| pytaglib                                        |     101 µs (1×) |       184 µs (1×) |    191 µs (1×) |    209 µs (1×) |                      0.34× |
+| [taglib-native](https://taglib.org)             | 79.3 µs (0.79×) |     128 µs (0.7×) | 132 µs (0.69×) |  167 µs (0.8×) |                       3.7× |
+| [mutagen](https://github.com/quodlibet/mutagen) |   680 µs (6.7×) |    1.17 ms (6.4×) | 1.05 ms (5.5×) |    840 µs (4×) |                      0.32× |
+| [tinytag](https://github.com/tinytag/tinytag)   |   139 µs (1.4×) |    153 µs (0.83×) |    191 µs (1×) |              – |                      0.33× |
+| [eyed3](https://github.com/nicfit/eyeD3)        |   758 µs (7.5×) |    1.09 ms (5.9×) | 1.12 ms (5.9×) | 1.75 ms (8.4×) |                      0.33× |
+| [pyav](https://github.com/PyAV-Org/PyAV)        |   800 µs (7.9×) |     15.9 ms (87×) |  16.1 ms (84×) |              – |                         3× |
 
-13th Gen Intel(R) Core(TM) i7-1360P, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
+AMD Ryzen 5 3400G with Radeon Vega Graphics, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
 
 [^threads]: Speedup of reading 64 MP3 files with 4 threads compared to 1 thread (higher is better).
 
