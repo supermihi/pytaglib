@@ -14,3 +14,4 @@ dist
 /src/taglib.cpp
 wheelhouse
 uv.lock
+/benchmarks/.work

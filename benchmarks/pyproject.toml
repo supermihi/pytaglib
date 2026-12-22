@@ -1,0 +1,49 @@
+[project]
+name = "pytaglib-bench"
+version = "0"
+description = "Benchmarks of pytaglib against other tagging libraries (not part of pytaglib)"
+requires-python = ">=3.14"
+dependencies = ["click>=8.1"]
+
+[project.scripts]
+bench = "bench:cli"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# flat modules next to this file
+only-include = ["bench.py", "libraries.py", "report.py", "samples.py", "settings.py"]
+
+[dependency-groups]
+# the libraries to compare with; installed next to pytaglib into the benchmark venvs
+bench = [
+    "pytest>=8.1.1,<9.3.0",
+    "pytest-benchmark>=5.1",
+    "mutagen>=1.47",
+    "tinytag>=2.1",
+    "eyed3>=0.9.7",
+    "av>=14",
+]
+# for developing the benchmarks: the above, plus pytaglib from this checkout
+dev = [{ include-group = "bench" }, "pytaglib"]
+
+[tool.uv]
+# the CLI doesn't need these; `uv run --group dev pytest` does
+default-groups = []
+
+[tool.uv.sources]
+pytaglib = { path = "..", editable = true }
+
+[tool.ruff]
+extend = "../pyproject.toml"
+target-version = "py314"
+src = ["."]
+
+[tool.rumdl]
+extends = "../pyproject.toml"
+
+[tool.rumdl.MD033]
+# collapsible sections in RESULTS.md
+allowed-elements = ["details", "summary"]

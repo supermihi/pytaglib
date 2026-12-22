@@ -55,6 +55,7 @@ reflow-mode = "normalize"
 
 [tool.ruff]
 target-version = "py310"
+src = ["src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -76,3 +77,7 @@ cache-keys = [
     { file = "src/*.cpp" },
     { file = "src/*.hpp" },
 ]
+
+[tool.pytest.ini_options]
+# benchmarks/ is a separate project (see benchmarks/README.md)
+testpaths = ["tests"]
