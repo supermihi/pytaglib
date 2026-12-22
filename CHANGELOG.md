@@ -12,6 +12,7 @@
 - [!232](https://github.com/supermihi/pytaglib/pull/232): switch the build backend from setuptools to [scikit-build-core](https://scikit-build-core.readthedocs.io) (CMake); TagLib is located via its CMake package config, honoring `CMAKE_PREFIX_PATH`; `-C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON` builds a bundled static TagLib. **Breaking for source builds:** the `TAGLIB_HOME` environment variable and the implicit `lib/taglib-cpp` lookup are gone; use `CMAKE_PREFIX_PATH` or the bundling option instead
 - [!232](https://github.com/supermihi/pytaglib/pull/232): replace `build_native_taglib.py` by the CMake project `bundled-taglib/`, which builds the static TagLib/zlib for the wheels
 - [!232](https://github.com/supermihi/pytaglib/pull/232): **performance:** build the bundled TagLib (in wheels) with optimizations; Linux and macOS wheels of previous releases contained an unoptimized TagLib (no CMake build type was set)
+- [!235](https://github.com/supermihi/pytaglib/pull/235): harden publishing: the PyPI upload job runs in a protected GitHub environment (`pypi`)
 
 ## pytaglib 3.2.0 (2026-02-03)
 
