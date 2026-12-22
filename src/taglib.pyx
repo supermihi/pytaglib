@@ -398,14 +398,12 @@ cdef class File:
 
 
 def taglib_version() -> tuple[int, int]:
-    """Get Taglib major and minor version as a 2-tuple.
-
-    Note:
-        This is the version used for compiling the Cython module. Under certain
-        circumstances (e.g. dynamic linking, or re-using the cythonized code after
-        upgrading Taglib) the actually running Taglib version might be different.
+    """Get the major and minor version of the TagLib library in use.
 
     Returns:
         Tuple of (major_version, minor_version).
     """
-    return ctypes.TAGLIB_MAJOR_VERSION, ctypes.TAGLIB_MINOR_VERSION
+    return (
+        ctypes.runtimeVersion().majorVersion(),
+        ctypes.runtimeVersion().minorVersion()
+    )

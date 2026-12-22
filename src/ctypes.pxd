@@ -142,9 +142,12 @@ cdef extern from 'taglib/fileref.h' namespace 'TagLib' nogil:
         List[VariantMap] complexProperties(const String& key)
         cppbool setComplexProperties(const String& key, const List[VariantMap]& value)
 
-cdef extern from 'taglib/taglib.h':
-    int TAGLIB_MAJOR_VERSION
-    int TAGLIB_MINOR_VERSION
+cdef extern from 'taglib/tversionnumber.h' namespace 'TagLib':
+    cdef cppclass VersionNumber:
+        unsigned int majorVersion()
+        unsigned int minorVersion()
+
+    VersionNumber runtimeVersion()
 
 cdef extern from "fileref_factory.hpp" namespace 'TagLib':
     FileRef* make_fileref(object path_obj)  # str or subclass
