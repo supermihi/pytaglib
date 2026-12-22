@@ -6,6 +6,11 @@ on:
     tags: ["*"]
   pull_request:
 
+# cancel superseded runs of the same PR (pushes to main and tags always run to completion)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     runs-on: ubuntu-latest
