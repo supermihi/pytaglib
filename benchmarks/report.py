@@ -100,12 +100,22 @@ def fmt_factor(factor: float) -> str:
 
 
 def relative_cell(
-    r: Results, test: str, library: str, fmt: str, variant: str | None
+    r: Results,
+    test: str,
+    library: str,
+    fmt: str,
+    variant: str | None,
+    threads: int | None = None,
 ) -> str:
-    """Time and factor relative to the reference library, e.g. "339 µs (1.1×)"."""
-    t = r.get(test, library, fmt, variant)
-    ref = r.get(test, REFERENCE, fmt, variant)
-    return f"{fmt_time(t)} ({fmt_factor(t / ref)})" if t and ref else "–"
+    """Time per file and factor relative to the reference library, e.g.
+    "339 µs (1.1×)"."""
+    t = r.get(test, library, fmt, variant, threads)
+    ref = r.get(test, REFERENCE, fmt, variant, threads)
+    if not t or not ref:
+        return "–"
+    # the multi-threaded benchmarks measure a whole batch
+    per_file = t / BATCH_SIZE if threads else t
+    return f"{fmt_time(per_file)} ({fmt_factor(t / ref)})"
 
 
 def table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
@@ -148,12 +158,9 @@ def machine_line(r: Results) -> str:
     )
 
 
-def speedup(
-    r: Results, test: str, library: str, threads: int, fmt: str | None = None
-) -> float | None:
-    formats = [fmt] if fmt else list(FORMATS)
+def speedup(r: Results, test: str, library: str, threads: int) -> float | None:
     ratios = []
-    for f in formats:
+    for f in FORMATS:
         single = r.get(test, library, f, None, 1)
         multi = r.get(test, library, f, None, threads)
         if single and multi:
@@ -167,32 +174,29 @@ def linked(library: str) -> str:
 
 
 def summary(r: Results) -> str:
-    columns = [
-        ("read", ("test_read", "plain")),
-        ("read (with cover)", ("test_read", "cover")),
-        ("read cover", ("test_read_picture", None)),
-        ("write", ("test_write", "plain")),
+    n = SUMMARY_THREADS
+    columns: list[tuple[str, tuple[str, str | None, int | None]]] = [
+        ("read", ("test_read", "plain", None)),
+        ("read (with cover)", ("test_read", "cover", None)),
+        ("read cover", ("test_read_picture", None, None)),
+        ("write", ("test_write", "plain", None)),
+        (f"read, {n} threads [^threads]", ("test_threaded_read", None, n)),
     ]
-    header = [
-        "",
-        *(c[0] for c in columns),
-        f"read, {SUMMARY_THREADS} threads [^threads]",
-    ]
+    header = ["", *(c[0] for c in columns)]
     rows = []
     for lib in r.libraries():
         row = [linked(lib)]
-        for _, (test, variant) in columns:
-            row.append(relative_cell(r, test, lib, SUMMARY_FORMAT, variant))
-        s = speedup(r, "test_threaded_read", lib, SUMMARY_THREADS, SUMMARY_FORMAT)
-        row.append(fmt_factor(s) if s else "–")
+        for _, (test, variant, threads) in columns:
+            row.append(relative_cell(r, test, lib, SUMMARY_FORMAT, variant, threads))
         rows.append(row)
     notes = [
         f"{machine_line(r)}. Median time for an MP3 file; factors in parentheses are "
         f"relative to {REFERENCE} (lower is better). Other formats can differ a lot "
         "(for example, Ogg Vorbis files with cover art); see the "
         "[full results](benchmarks/RESULTS.md).",
-        f"[^threads]: Speedup of reading {BATCH_SIZE} MP3 files with {SUMMARY_THREADS} "
-        "threads compared to 1 thread (higher is better).",
+        f"[^threads]: Total time of reading {BATCH_SIZE} MP3 files with {n} threads, "
+        f"divided by {BATCH_SIZE}. Threads help if this is less than the time in the "
+        "_read_ column.",
     ]
     if r.free_threaded:
         notes.insert(1, free_threaded_note(r.free_threaded))
