@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pytaglib.svg)](https://pypi.org/project/pytaglib/)
 
-pytaglib is a [fast](#performance) Python audio tagging library. It is very simple to use yet fully featured:
+pytaglib is a [fast](#performance) Python audio tagging library. It is simple to use, yet full-featured:
 
 - [supports about 20 file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
 - supports arbitrary, non-standard tag names,
@@ -13,10 +13,13 @@ pytaglib is a very thin wrapper around the mature, widely used [TagLib](https://
 
 ## News
 
-_2026-02-03_ pytaglib-3.2.0 has been released.
+_2026-12-23_ pytaglib-4.0.0 has been released.
 
-- add support for embedded pictures and other binary data
-- drop support for Python 3.9 (EOL)
+- much faster on Linux and macOS, and ready for multi-threading and free-threaded Python
+- wheels for Python 3.15, PyPy 3.12, ARM64 Linux and Windows, and Intel Macs
+- TagLib 2.3.2 in all wheels, with support for Matroska and WebM files and security fixes
+- type hints
+- improved `pyprinttags` command with JSON output (**breaking:** the text output has changed)
 
 For a full list of changes in this and previous releases, see the [Changelog](CHANGELOG.md).
 
@@ -117,17 +120,17 @@ The table compares typical operations with other Python tagging libraries, and w
 
 |                                                 |            read | read (with cover) |     read cover |          write | read, 4 threads [^threads] |
 | ----------------------------------------------- | --------------: | ----------------: | -------------: | -------------: | -------------------------: |
-| pytaglib                                        |    98.4 µs (1×) |       149 µs (1×) |    176 µs (1×) |    204 µs (1×) |               47.9 µs (1×) |
-| pytaglib (free-threaded)                        |     101 µs (1×) |       151 µs (1×) |    181 µs (1×) |    214 µs (1×) |              28 µs (0.58×) |
-| [taglib-native](https://taglib.org)             | 80.2 µs (0.82×) |    129 µs (0.86×) | 134 µs (0.76×) | 168 µs (0.82×) |            22.8 µs (0.48×) |
-| [mutagen](https://github.com/quodlibet/mutagen) |   667 µs (6.8×) |    1.16 ms (7.8×) | 1.05 ms (5.9×) |  842 µs (4.1×) |              2.01 ms (42×) |
-| [tinytag](https://github.com/tinytag/tinytag)   |   141 µs (1.4×) |       154 µs (1×) |  190 µs (1.1×) |              – |                433 µs (9×) |
-| [eyed3](https://github.com/nicfit/eyeD3)        |   760 µs (7.7×) |    1.09 ms (7.3×) | 1.07 ms (6.1×) | 1.75 ms (8.6×) |              2.25 ms (47×) |
-| [pyav](https://github.com/PyAV-Org/PyAV)        |   804 µs (8.2×) |    15.8 ms (106×) |  15.9 ms (90×) |              – |              217 µs (4.5×) |
+| pytaglib                                        |    99.7 µs (1×) |       148 µs (1×) |    175 µs (1×) |    208 µs (1×) |                 49 µs (1×) |
+| pytaglib (free-threaded)                        | 96.8 µs (0.97×) |       148 µs (1×) | 173 µs (0.99×) |    207 µs (1×) |            27.2 µs (0.55×) |
+| [taglib-native](https://taglib.org)             | 79.1 µs (0.79×) |    127 µs (0.86×) | 131 µs (0.75×) | 165 µs (0.79×) |            22.3 µs (0.46×) |
+| [mutagen](https://github.com/quodlibet/mutagen) |   663 µs (6.6×) |    1.16 ms (7.8×) |   1.05 ms (6×) |    836 µs (4×) |              1.98 ms (41×) |
+| [tinytag](https://github.com/tinytag/tinytag)   |   139 µs (1.4×) |       153 µs (1×) |  192 µs (1.1×) |              – |              425 µs (8.7×) |
+| [eyed3](https://github.com/nicfit/eyeD3)        |   766 µs (7.7×) |    1.09 ms (7.4×) | 1.07 ms (6.1×) | 1.74 ms (8.4×) |              2.21 ms (45×) |
+| [pyav](https://github.com/PyAV-Org/PyAV)        |   781 µs (7.8×) |    15.6 ms (106×) |  15.8 ms (90×) |              – |              221 µs (4.5×) |
 
-AMD Ryzen 5 3400G with Radeon Vega Graphics, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
+AMD Ryzen 5 3400G, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
 
-pytaglib (free-threaded): the same on free-threaded CPython 3.14.11, pytaglib v3.2.0 + 62 commits (7cc29b8), with uncommitted changes.
+pytaglib (free-threaded): the same on free-threaded CPython 3.14.11, pytaglib v4.0.0.
 
 [^threads]: Total time of reading 64 MP3 files with 4 threads, divided by 64. Threads help if this is less than the time in the _read_ column.
 
@@ -196,7 +199,7 @@ uv sync --reinstall
 uv run pytest
 ```
 
-Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
+Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommend running them locally with [prek](https://github.com/j178/prek):
 
 ```sh
 # install the git hook once; it then runs on every commit
@@ -205,7 +208,7 @@ uvx prek install
 
 If your PR changes anything user-visible, add a line to the _Unreleased_ section at the top of the [Changelog](CHANGELOG.md).
 
-In any PR that may affect performane, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
+In any PR that may affect performance, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
 
 ### Use of AI Coding Tools
 
