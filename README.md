@@ -196,7 +196,7 @@ uv sync --reinstall
 uv run pytest
 ```
 
-Formatting and linting (ruff, cython-lint, rumdl) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
+Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
 
 ```sh
 # install the git hook once; it then runs on every commit

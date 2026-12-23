@@ -29,6 +29,8 @@ Changelog = "https://github.com/supermihi/pytaglib/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest>=8.1.1,<9.3.0"]
+# separate from dev, which is installed for every wheel test (incl. PyPy)
+types = ["mypy>=2.5,<3"]
 
 [project.scripts]
 pyprinttags = "taglib.cli:main"
@@ -62,6 +64,11 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["taglib"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src"]
 
 [tool.cython-lint]
 max-line-length = 88

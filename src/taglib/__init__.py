@@ -6,14 +6,8 @@
 #
 """Cross-platform Python audio metadata ("tagging") library based on TagLib."""
 
-from taglib._taglib import (
-    File,
-    Picture,
-    Variant,
-    VariantMap,
-    taglib_version,
-    version,
-)
+from taglib._taglib import File, taglib_version, version
+from taglib._types import Picture, Variant, VariantMap
 
 __all__ = [
     "File",

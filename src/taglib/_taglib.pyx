@@ -6,15 +6,14 @@
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License version 3 as
 # published by the Free Software Foundation
-from collections.abc import Mapping, Sequence, Iterable
-from dataclasses import dataclass
-from typing import Optional, Union
+from collections.abc import Iterable
 
 import os
 from importlib import metadata as _metadata
 from pathlib import Path
 cimport cython
 from taglib cimport ctypes
+from taglib._types import Picture, VariantMap
 
 include "_cdef_helpers.pxi"
 
@@ -23,67 +22,6 @@ try:
     version = _metadata.version('pytaglib')
 except _metadata.PackageNotFoundError:  # e.g. module built in-place, not installed
     version = 'unknown'
-
-Variant = Union[None, bool, int, bytes, "VariantMap"]
-VariantMap = Mapping[str, Variant]
-
-
-@dataclass(slots=True)
-class Picture:
-    """Represents an embedded picture (cover art) in an audio file.
-
-    Attributes:
-        data: The raw image data (e.g., JPEG or PNG bytes).
-        mime_type: MIME type of the image (e.g., "image/jpeg", "image/png").
-        description: Optional description of the picture (default: "").
-        picture_type: Type of picture (default: "Front Cover"). Common values:
-            "Front Cover", "Back Cover", "Artist", "Band", etc.
-        width: Image width in pixels (may be None, mainly available for FLAC).
-        height: Image height in pixels (may be None, mainly available for FLAC).
-
-    Example:
-        Create a picture from a file::
-
-            with open('cover.jpg', 'rb') as img:
-                pic = taglib.Picture(
-                    data=img.read(),
-                    mime_type='image/jpeg',
-                    description='Album artwork',
-                    picture_type='Front Cover'
-                )
-    """
-    data: bytes
-    mime_type: str
-    description: str = ""
-    picture_type: str = "Front Cover"
-    width: Optional[int] = None
-    height: Optional[int] = None
-
-    def _to_variant_map(self) -> VariantMap:
-        """Convert to dictionary format for TagLib."""
-        d = {
-            'data': self.data,
-            'mimeType': self.mime_type,
-            'description': self.description,
-            'pictureType': self.picture_type,
-        }
-        if self.width is not None:
-            d['width'] = self.width
-        if self.height is not None:
-            d['height'] = self.height
-        return d
-
-    @classmethod
-    def _from_variant_map(cls, d: VariantMap) -> 'Picture':
-        """Create Picture from dictionary returned by TagLib."""
-        return cls(
-            data=d.get('data', b''),
-            mime_type=d.get('mimeType', ''),
-            description=d.get('description', ''),
-            picture_type=d.get('pictureType', 'Front Cover'),
-            width=d.get('width'),
-            height=d.get('height'),
-        )
 
 
 cdef class File:
@@ -125,7 +63,9 @@ cdef class File:
     # in one thread could delete the FileRef while another thread is saving it. Not
     # reentrant: methods take it once and then only use the _-prefixed cdef helpers.
     cdef cython.pymutex _lock
-    cdef public dict[str | bytes, str | bytes] tags
+    # dict[str, list[str]]; not declared as such because Cython would enforce it, but
+    # save() also accepts bytes and single values
+    cdef public dict tags
     cdef readonly object path
     cdef readonly list unsupported
     cdef readonly object save_on_exit
@@ -170,7 +110,7 @@ cdef class File:
         for cString in unsupported:
             self.unsupported.append(toStr(cString))
 
-    def save(self) -> dict[str, str]:
+    def save(self) -> dict[str, list[str]]:
         """Store the tags currently held in the ``tags`` attribute into the file.
 
         If some tags cannot be stored because the underlying metadata format does not
@@ -225,7 +165,7 @@ cdef class File:
                 self.cFile.removeUnsupportedProperties(cProps)
 
     @property
-    def complex_property_keys(self) -> Iterable[str]:
+    def complex_property_keys(self) -> list[str]:
         """Get the keys of complex properties (e.g., "PICTURE" for cover art).
 
         Complex properties are metadata that cannot be represented as simple strings,
@@ -243,14 +183,14 @@ cdef class File:
                 keys = self.cFile.complexPropertyKeys()
         return [toStr(key) for key in keys]
 
-    def complex_properties(self, key: str) -> Sequence[VariantMap]:
+    def complex_properties(self, key: str) -> list[VariantMap]:
         """Get complex properties for a given key (e.g., "PICTURE").
 
         Args:
             key: The complex property key to retrieve.
 
         Returns:
-            Sequence of variant maps containing the complex property data.
+            List of variant maps containing the complex property data.
 
         Raises:
             ValueError: If the file is closed.

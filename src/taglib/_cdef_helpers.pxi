@@ -17,7 +17,7 @@ cdef ctypes.String toCStr(value: str | bytes):
         value = value.encode('UTF-8')
     return ctypes.String(value, ctypes.UTF8)
 
-cdef dict[str, str] propertyMapToDict(ctypes.PropertyMap map):
+cdef dict[str, list[str]] propertyMapToDict(ctypes.PropertyMap map):
     """Convert a TagLib::PropertyMap to a dict mapping str to a list of str."""
     cdef:
         ctypes.StringList values
