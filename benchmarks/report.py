@@ -1,6 +1,8 @@
 """Markdown reports from pytest-benchmark JSON files.
 
 All numbers are based on the median, which is robust against scheduling outliers.
+Results of pytaglib on free-threaded Python (a separate run) can be added to those of
+a normal run; they appear as library "pytaglib (free-threaded)".
 """
 
 import json
@@ -15,6 +17,7 @@ from samples import FORMATS
 from settings import BATCH_SIZE, README, RESULTS, THREADS
 
 REFERENCE = "pytaglib"
+REFERENCE_FT = "pytaglib (free-threaded)"
 SUMMARY_THREADS = 4
 SUMMARY_FORMAT = "mp3"
 
@@ -48,6 +51,7 @@ class Results:
         self.datetime: str = data["datetime"]
         self.median: dict[Key, float] = {}
         """Median in seconds."""
+        self.free_threaded: Results | None = None
         for bench in data["benchmarks"]:
             test = bench["name"].split("[")[0]
             p = bench["params"]
@@ -68,9 +72,19 @@ class Results:
     ) -> float | None:
         return self.median.get((test, library, fmt, variant, threads))
 
+    def add_free_threaded(self, ft: Results) -> None:
+        """Add the reference library's results of a run on free-threaded Python, as
+        library REFERENCE_FT."""
+        self.free_threaded = ft
+        for (test, lib, *rest), median in ft.median.items():
+            if lib == REFERENCE:
+                self.median[(test, REFERENCE_FT, *rest)] = median
+
     def libraries(self) -> list[str]:
         present = {key[1] for key in self.median}
-        return [lib for lib in LIBRARIES if lib in present]
+        order = list(LIBRARIES)
+        order.insert(order.index(REFERENCE) + 1, REFERENCE_FT)
+        return [lib for lib in order if lib in present]
 
 
 def fmt_time(seconds: float) -> str:
@@ -86,12 +100,22 @@ def fmt_factor(factor: float) -> str:
 
 
 def relative_cell(
-    r: Results, test: str, library: str, fmt: str, variant: str | None
+    r: Results,
+    test: str,
+    library: str,
+    fmt: str,
+    variant: str | None,
+    threads: int | None = None,
 ) -> str:
-    """Time and factor relative to the reference library, e.g. "339 µs (1.1×)"."""
-    t = r.get(test, library, fmt, variant)
-    ref = r.get(test, REFERENCE, fmt, variant)
-    return f"{fmt_time(t)} ({fmt_factor(t / ref)})" if t and ref else "–"
+    """Time per file and factor relative to the reference library, e.g.
+    "339 µs (1.1×)"."""
+    t = r.get(test, library, fmt, variant, threads)
+    ref = r.get(test, REFERENCE, fmt, variant, threads)
+    if not t or not ref:
+        return "–"
+    # the multi-threaded benchmarks measure a whole batch
+    per_file = t / BATCH_SIZE if threads else t
+    return f"{fmt_time(per_file)} ({fmt_factor(t / ref)})"
 
 
 def table(header: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
@@ -134,12 +158,9 @@ def machine_line(r: Results) -> str:
     )
 
 
-def speedup(
-    r: Results, test: str, library: str, threads: int, fmt: str | None = None
-) -> float | None:
-    formats = [fmt] if fmt else list(FORMATS)
+def speedup(r: Results, test: str, library: str, threads: int) -> float | None:
     ratios = []
-    for f in formats:
+    for f in FORMATS:
         single = r.get(test, library, f, None, 1)
         multi = r.get(test, library, f, None, threads)
         if single and multi:
@@ -148,39 +169,48 @@ def speedup(
 
 
 def linked(library: str) -> str:
-    url = LIBRARIES[library].url
+    url = LIBRARIES[library].url if library in LIBRARIES else None
     return f"[{library}]({url})" if url else library
 
 
 def summary(r: Results) -> str:
-    columns = [
-        ("read", ("test_read", "plain")),
-        ("read (with cover)", ("test_read", "cover")),
-        ("read cover", ("test_read_picture", None)),
-        ("write", ("test_write", "plain")),
+    n = SUMMARY_THREADS
+    columns: list[tuple[str, tuple[str, str | None, int | None]]] = [
+        ("read", ("test_read", "plain", None)),
+        ("read (with cover)", ("test_read", "cover", None)),
+        ("read cover", ("test_read_picture", None, None)),
+        ("write", ("test_write", "plain", None)),
+        (f"read, {n} threads [^threads]", ("test_threaded_read", None, n)),
     ]
-    header = [
-        "",
-        *(c[0] for c in columns),
-        f"read, {SUMMARY_THREADS} threads [^threads]",
-    ]
+    header = ["", *(c[0] for c in columns)]
     rows = []
     for lib in r.libraries():
         row = [linked(lib)]
-        for _, (test, variant) in columns:
-            row.append(relative_cell(r, test, lib, SUMMARY_FORMAT, variant))
-        s = speedup(r, "test_threaded_read", lib, SUMMARY_THREADS, SUMMARY_FORMAT)
-        row.append(fmt_factor(s) if s else "–")
+        for _, (test, variant, threads) in columns:
+            row.append(relative_cell(r, test, lib, SUMMARY_FORMAT, variant, threads))
         rows.append(row)
     notes = [
         f"{machine_line(r)}. Median time for an MP3 file; factors in parentheses are "
         f"relative to {REFERENCE} (lower is better). Other formats can differ a lot "
         "(for example, Ogg Vorbis files with cover art); see the "
         "[full results](benchmarks/RESULTS.md).",
-        f"[^threads]: Speedup of reading {BATCH_SIZE} MP3 files with {SUMMARY_THREADS} "
-        "threads compared to 1 thread (higher is better).",
+        f"[^threads]: Total time of reading {BATCH_SIZE} MP3 files with {n} threads, "
+        f"divided by {BATCH_SIZE}. Threads help if this is less than the time in the "
+        "_read_ column.",
     ]
+    if r.free_threaded:
+        notes.insert(1, free_threaded_note(r.free_threaded))
     return table(header, rows) + "\n\n" + "\n\n".join(notes)
+
+
+def free_threaded_note(ft: Results) -> str:
+    m = ft.machine
+    gil = " (but the GIL was enabled!)" if m.get("gil_enabled", True) else ""
+    rev = pretty_revision(m.get("pytaglib_revision"))
+    return (
+        f"{REFERENCE_FT}: the same on free-threaded {m['python_implementation']} "
+        f"{m['python_version']}{gil}, pytaglib {rev}."
+    )
 
 
 def update_readme(r: Results) -> None:
@@ -215,7 +245,13 @@ def multi_threaded_tables(r: Results, test: str) -> tuple[str, str]:
             times = [r.get(test, lib, f, None, n) for n in THREADS]
             if any(times):
                 cells = [fmt_time(t) if t else "–" for t in times]
-                absolute.append([f"{lib} ({f.upper()})", *cells])
+                # e.g. "pytaglib (MP3)", "pytaglib (free-threaded, MP3)"
+                label = (
+                    f"{lib[:-1]}, {f.upper()})"
+                    if lib.endswith(")")
+                    else f"{lib} ({f.upper()})"
+                )
+                absolute.append([label, *cells])
     header = ["", *(f"{n} thread{'s' if n > 1 else ''}" for n in THREADS)]
     return table(header, speedups), table(header, absolute)
 
@@ -233,7 +269,8 @@ def results_md(r: Results) -> str:
         f"- Machine: {machine_line(r)}\n"
         f"- pytaglib: {pretty_revision(m.get('pytaglib_revision'))}\n"
         f"- Libraries: {versions}\n"
-        f"- Date: {r.datetime[:10]}",
+        f"- Date: {r.datetime[:10]}"
+        + (f"\n- {free_threaded_note(r.free_threaded)}" if r.free_threaded else ""),
         "`uv run bench --help` describes what is measured. Times are "
         f"medians; factors in parentheses are relative to {REFERENCE} for the same "
         "format (lower is better).",
@@ -258,12 +295,22 @@ def results_md(r: Results) -> str:
 
 def compare(before: Results, after: Results, library: str) -> str:
     """Markdown table: median times of *library* in two runs, per operation/format."""
+    cases: list[tuple[str, str, str | None, int | None]] = [
+        (title, test, variant, None)
+        for (test, variant), title in SINGLE_THREADED.items()
+    ]
+    cases += [
+        (f"{title} ({BATCH_SIZE} files, {n} threads)", test, None, n)
+        for test, title in MULTI_THREADED.items()
+        for n in THREADS
+        if n > 1  # a single thread is covered by the single-threaded benchmarks
+    ]
     rows = []
-    for (test, variant), title in SINGLE_THREADED.items():
+    for title, test, variant, threads in cases:
         row = [title]
         for f in FORMATS:
-            b = before.get(test, library, f, variant)
-            a = after.get(test, library, f, variant)
+            b = before.get(test, library, f, variant, threads)
+            a = after.get(test, library, f, variant, threads)
             if a and b:
                 row.append(f"{fmt_time(b)} → {fmt_time(a)} ({fmt_factor(b / a)})")
             else:

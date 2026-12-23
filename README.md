@@ -2,14 +2,14 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pytaglib.svg)](https://pypi.org/project/pytaglib/)
 
-pytaglib is a [Python](https://www.python.org) audio tagging library. It is cross-platform and very simple to use yet fully featured:
+pytaglib is a [fast](#performance) Python audio tagging library. It is very simple to use yet fully featured:
 
-- [supports more than a dozen file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
+- [supports about 20 file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
 - supports arbitrary, non-standard tag names,
 - supports multiple values per tag,
 - supports reading and writing embedded pictures (cover art).
 
-pytaglib is a very thin wrapper around the fast and rock-solid [TagLib](https://taglib.org/) C++ library.
+pytaglib is a very thin wrapper around the mature, widely used [TagLib](https://taglib.org/) C++ library. It supports CPython (including free-threaded) and PyPy on Linux, macOS, and Windows.
 
 ## News
 
@@ -95,16 +95,19 @@ The table compares typical operations with other Python tagging libraries, and w
 
 |                                                 |            read | read (with cover) |     read cover |          write | read, 4 threads [^threads] |
 | ----------------------------------------------- | --------------: | ----------------: | -------------: | -------------: | -------------------------: |
-| pytaglib                                        |     101 µs (1×) |       184 µs (1×) |    191 µs (1×) |    209 µs (1×) |                      0.34× |
-| [taglib-native](https://taglib.org)             | 79.3 µs (0.79×) |     128 µs (0.7×) | 132 µs (0.69×) |  167 µs (0.8×) |                       3.7× |
-| [mutagen](https://github.com/quodlibet/mutagen) |   680 µs (6.7×) |    1.17 ms (6.4×) | 1.05 ms (5.5×) |    840 µs (4×) |                      0.32× |
-| [tinytag](https://github.com/tinytag/tinytag)   |   139 µs (1.4×) |    153 µs (0.83×) |    191 µs (1×) |              – |                      0.33× |
-| [eyed3](https://github.com/nicfit/eyeD3)        |   758 µs (7.5×) |    1.09 ms (5.9×) | 1.12 ms (5.9×) | 1.75 ms (8.4×) |                      0.33× |
-| [pyav](https://github.com/PyAV-Org/PyAV)        |   800 µs (7.9×) |     15.9 ms (87×) |  16.1 ms (84×) |              – |                         3× |
+| pytaglib                                        |    98.4 µs (1×) |       149 µs (1×) |    176 µs (1×) |    204 µs (1×) |               47.9 µs (1×) |
+| pytaglib (free-threaded)                        |     101 µs (1×) |       151 µs (1×) |    181 µs (1×) |    214 µs (1×) |              28 µs (0.58×) |
+| [taglib-native](https://taglib.org)             | 80.2 µs (0.82×) |    129 µs (0.86×) | 134 µs (0.76×) | 168 µs (0.82×) |            22.8 µs (0.48×) |
+| [mutagen](https://github.com/quodlibet/mutagen) |   667 µs (6.8×) |    1.16 ms (7.8×) | 1.05 ms (5.9×) |  842 µs (4.1×) |              2.01 ms (42×) |
+| [tinytag](https://github.com/tinytag/tinytag)   |   141 µs (1.4×) |       154 µs (1×) |  190 µs (1.1×) |              – |                433 µs (9×) |
+| [eyed3](https://github.com/nicfit/eyeD3)        |   760 µs (7.7×) |    1.09 ms (7.3×) | 1.07 ms (6.1×) | 1.75 ms (8.6×) |              2.25 ms (47×) |
+| [pyav](https://github.com/PyAV-Org/PyAV)        |   804 µs (8.2×) |    15.8 ms (106×) |  15.9 ms (90×) |              – |              217 µs (4.5×) |
 
 AMD Ryzen 5 3400G with Radeon Vega Graphics, CPython 3.14.10, TagLib 2.3. Median time for an MP3 file; factors in parentheses are relative to pytaglib (lower is better). Other formats can differ a lot (for example, Ogg Vorbis files with cover art); see the [full results](benchmarks/RESULTS.md).
 
-[^threads]: Speedup of reading 64 MP3 files with 4 threads compared to 1 thread (higher is better).
+pytaglib (free-threaded): the same on free-threaded CPython 3.14.11, pytaglib v3.2.0 + 62 commits (7cc29b8), with uncommitted changes.
+
+[^threads]: Total time of reading 64 MP3 files with 4 threads, divided by 64. Threads help if this is less than the time in the _read_ column.
 
 <!-- benchmark-summary-end -->
 
