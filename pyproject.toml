@@ -6,12 +6,13 @@ build-backend = "scikit_build_core.build"
 name = "pytaglib"
 version = "4.0.0"
 requires-python = ">=3.10"
-description = "cross-platform, Python audio metadata (\"tagging\") library based on TagLib"
+description = "Fast, simple Python library for reading and writing audio metadata (tags) in MP3, FLAC, Ogg, MP4 and many more formats"
 authors = [
     { name = "Michael Helmling", email = "michaelhelmling@posteo.de" }
 ]
 readme = "README.md"
 license = "GPL-3.0-or-later"
+keywords = ["audio", "metadata", "tags", "tagging", "taglib", "mp3", "id3", "flac", "ogg", "mp4"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
@@ -20,6 +21,7 @@ classifiers = [
     "Programming Language :: Cython",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio",
     "Topic :: Software Development :: Libraries :: Python Modules", ]
 
 [project.urls]

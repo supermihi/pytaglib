@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/pytaglib.svg)](https://pypi.org/project/pytaglib/)
 
-pytaglib is a [fast](#performance) Python audio tagging library. It is very simple to use yet fully featured:
+pytaglib is a [fast](#performance) Python audio tagging library. It is simple to use, yet full-featured:
 
 - [supports about 20 file formats](https://taglib.org/) including mp3, flac, ogg, wma, and mp4,
 - supports arbitrary, non-standard tag names,
@@ -199,7 +199,7 @@ uv sync --reinstall
 uv run pytest
 ```
 
-Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
+Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommend running them locally with [prek](https://github.com/j178/prek):
 
 ```sh
 # install the git hook once; it then runs on every commit
@@ -208,7 +208,7 @@ uvx prek install
 
 If your PR changes anything user-visible, add a line to the _Unreleased_ section at the top of the [Changelog](CHANGELOG.md).
 
-In any PR that may affect performane, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
+In any PR that may affect performance, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
 
 ### Use of AI Coding Tools
 
