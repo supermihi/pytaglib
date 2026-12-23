@@ -17,10 +17,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
+      - name: cache bundled TagLib
+        uses: actions/cache@v6
+        with:
+          path: build/bundled-taglib
+          key: taglib-lint-${{ hashFiles('bundled-taglib/CMakeLists.txt') }}
       - name: run pre-commit hooks (except tests, which run in build_wheels)
         run: uvx prek run --all-files --show-diff-on-failure
         env:
           SKIP: pytest
+          # the type checks need the extension; the runner's TagLib is too old for it
+          SKBUILD_CMAKE_DEFINE: PYTAGLIB_BUNDLE_TAGLIB=ON
   sdist:
     runs-on: ubuntu-latest
     steps:
@@ -53,6 +60,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       CIBW_ARCHS: auto64
+      # let the build containers read and fill the TagLib cache (see pyproject.toml)
+      CIBW_CONTAINER_ENGINE_LINUX: "docker; create_args: --volume=${{ github.workspace }}/build/bundled-taglib:/bundled-taglib"
     steps:
       - uses: actions/checkout@v7
       - name: cache native build artifacts

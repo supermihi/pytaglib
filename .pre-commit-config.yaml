@@ -24,3 +24,15 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src/|tests/|CMakeLists\.txt$|pyproject\.toml$)
+      - id: mypy
+        name: mypy
+        entry: uv run --group types mypy
+        language: system
+        pass_filenames: false
+        files: ^(src/|pyproject\.toml$)
+      - id: stubtest
+        name: stubtest (compare type hints with the extension)
+        entry: uv run --group types stubtest taglib --allowlist tests/stubtest_allowlist.txt
+        language: system
+        pass_filenames: false
+        files: ^(src/|tests/stubtest_allowlist\.txt$|pyproject\.toml$)

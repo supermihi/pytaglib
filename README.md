@@ -81,11 +81,33 @@ Front Cover: image/jpeg, 50000 bytes
 >>> f.save()
 ```
 
-For detailed API documentation, use the docstrings of the `taglib.File` class or view the [source code](src/taglib.pyx) directly.
+For detailed API documentation, use the docstrings of the `taglib.File` class or view the [source code](src/taglib/_taglib.pyx) directly.
 
 ## `pyprinttags`
 
-This package also installs the `pyprinttags` script. It takes one or more files as command-line parameters and will display all known metadata of that files on the terminal.
+pytaglib installs the `pyprinttags` command (also available as `python -m taglib`). It prints all metadata of one or more specified audio files:
+
+```console
+$ pyprinttags song.mp3
+song.mp3:
+  tags:
+    ARTIST = Artist
+    TITLE  = Title
+  audio:
+    length      = 222.198 s
+    bitrate     = 233 kbit/s
+    sample rate = 44100 Hz
+    channels    = 2
+  non-textual data:
+    PICTURE[0] = data=<50000 bytes>, description=, mimeType=image/jpeg, pictureType=Front Cover
+```
+
+For scripts, use `--json`:
+
+```console
+$ pyprinttags --json *.mp3 | jq -r '.tags.TITLE[0]'
+Title
+```
 
 ## Performance
 
@@ -174,7 +196,7 @@ uv sync --reinstall
 uv run pytest
 ```
 
-Formatting and linting (ruff, cython-lint, rumdl) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
+Formatting and linting (ruff, cython-lint, rumdl), type checks (mypy) and the tests are configured as git hooks in `.pre-commit-config.yaml`. I recommended to run them locally with [prek](https://github.com/j178/prek):
 
 ```sh
 # install the git hook once; it then runs on every commit

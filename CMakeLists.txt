@@ -14,8 +14,10 @@ find_package(
 # per-build directory and reused by later builds; its build tree is not, as it records
 # absolute tool paths (e.g. ninja from an isolated build env) that are gone later.
 option(PYTAGLIB_BUNDLE_TAGLIB "Download and build a static TagLib" OFF)
+set(PYTAGLIB_BUNDLE_PREFIX "${PROJECT_SOURCE_DIR}/build/bundled-taglib"
+    CACHE PATH "Where the bundled TagLib is installed and looked up for reuse")
 if(PYTAGLIB_BUNDLE_TAGLIB)
-  set(bundle_prefix "${PROJECT_SOURCE_DIR}/build/bundled-taglib")
+  set(bundle_prefix "${PYTAGLIB_BUNDLE_PREFIX}")
   set(bundle_args -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=${bundle_prefix}")
   # reuse the installation only if it was built from the same recipe and arguments
   file(SHA256 "${PROJECT_SOURCE_DIR}/bundled-taglib/CMakeLists.txt" recipe_hash)
@@ -54,11 +56,10 @@ endif()
 find_package(TagLib 2.0 CONFIG REQUIRED)
 
 include(UseCython)
-cython_transpile(src/taglib.pyx LANGUAGE CXX OUTPUT_VARIABLE taglib_cpp)
+cython_transpile(src/taglib/_taglib.pyx LANGUAGE CXX OUTPUT_VARIABLE taglib_cpp)
 
-python_add_library(taglib MODULE WITH_SOABI "${taglib_cpp}" src/fileref_factory.cpp)
-target_include_directories(taglib PRIVATE src)
-target_link_libraries(taglib PRIVATE TagLib::tag ${extra_libs})
+python_add_library(_taglib MODULE WITH_SOABI "${taglib_cpp}" src/taglib/fileref_factory.cpp)
+target_include_directories(_taglib PRIVATE src/taglib)
+target_link_libraries(_taglib PRIVATE TagLib::tag ${extra_libs})
 
-install(TARGETS taglib DESTINATION .)
-install(FILES src/pyprinttags.py DESTINATION .)
+install(TARGETS _taglib DESTINATION taglib)

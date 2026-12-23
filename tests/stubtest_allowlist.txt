@@ -1,0 +1,2 @@
+# added by Cython
+taglib\._taglib\.__(reduce_cython|setstate_cython|test)__

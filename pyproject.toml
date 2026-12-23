@@ -29,14 +29,16 @@ Changelog = "https://github.com/supermihi/pytaglib/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = ["pytest>=8.1.1,<9.3.0"]
+# separate from dev, which is installed for every wheel test (incl. PyPy)
+types = ["mypy>=2.5,<3"]
 
 [project.scripts]
-pyprinttags = "pyprinttags:script"
+pyprinttags = "taglib.cli:main"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
-# modules are installed by CMakeLists.txt; don't auto-discover packages
-wheel.packages = []
+wheel.packages = ["src/taglib"]
+wheel.exclude = ["*.pyx", "*.pxd", "*.pxi", "*.cpp", "*.hpp"]
 # the sdist contains all git-tracked files; exclude CI and tooling config
 sdist.exclude = [".github", ".pre-commit-config.yaml"]
 
@@ -46,6 +48,16 @@ test-command = "pytest {project}/tests"
 # build a static TagLib into build/bundled-taglib once; later wheels reuse it
 config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON"}
 enable = ["pypy"]
+
+# Linux wheels are built in containers; CI mounts its TagLib cache at /bundled-taglib.
+# A TagLib built against glibc must not be reused for musl, hence separate directories.
+[[tool.cibuildwheel.overrides]]
+select = "*-manylinux_*"
+config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON", "cmake.define.PYTAGLIB_BUNDLE_PREFIX" = "/bundled-taglib/manylinux"}
+
+[[tool.cibuildwheel.overrides]]
+select = "*-musllinux_*"
+config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON", "cmake.define.PYTAGLIB_BUNDLE_PREFIX" = "/bundled-taglib/musllinux"}
 
 [tool.rumdl.MD013]
 # one line per paragraph / list item: flag and join soft line breaks
@@ -61,21 +73,23 @@ src = ["src"]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["taglib", "pyprinttags"]
+known-first-party = ["taglib"]
+
+[tool.mypy]
+strict = true
+mypy_path = "src"
+files = ["src"]
 
 [tool.cython-lint]
 max-line-length = 88
 
 [tool.uv]
-# rebuild the extension when Cython/C++ sources change (uv run / uv sync)
+# rebuild when any build input changes (uv run / uv sync)
 cache-keys = [
     { file = "pyproject.toml" },
     { file = "CMakeLists.txt" },
-    { file = "src/*.pyx" },
-    { file = "src/*.pxd" },
-    { file = "src/*.pxi" },
-    { file = "src/*.cpp" },
-    { file = "src/*.hpp" },
+    { file = "bundled-taglib/CMakeLists.txt" },
+    { file = "src/taglib/*.*" },
 ]
 
 [tool.pytest.ini_options]
