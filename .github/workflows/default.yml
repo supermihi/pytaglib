@@ -60,6 +60,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       CIBW_ARCHS: auto64
+      # let the build containers read and fill the TagLib cache (see pyproject.toml)
+      CIBW_CONTAINER_ENGINE_LINUX: "docker; create_args: --volume=${{ github.workspace }}/build/bundled-taglib:/bundled-taglib"
     steps:
       - uses: actions/checkout@v7
       - name: cache native build artifacts

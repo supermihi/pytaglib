@@ -14,8 +14,10 @@ find_package(
 # per-build directory and reused by later builds; its build tree is not, as it records
 # absolute tool paths (e.g. ninja from an isolated build env) that are gone later.
 option(PYTAGLIB_BUNDLE_TAGLIB "Download and build a static TagLib" OFF)
+set(PYTAGLIB_BUNDLE_PREFIX "${PROJECT_SOURCE_DIR}/build/bundled-taglib"
+    CACHE PATH "Where the bundled TagLib is installed and looked up for reuse")
 if(PYTAGLIB_BUNDLE_TAGLIB)
-  set(bundle_prefix "${PROJECT_SOURCE_DIR}/build/bundled-taglib")
+  set(bundle_prefix "${PYTAGLIB_BUNDLE_PREFIX}")
   set(bundle_args -DCMAKE_BUILD_TYPE=Release "-DCMAKE_INSTALL_PREFIX=${bundle_prefix}")
   # reuse the installation only if it was built from the same recipe and arguments
   file(SHA256 "${PROJECT_SOURCE_DIR}/bundled-taglib/CMakeLists.txt" recipe_hash)

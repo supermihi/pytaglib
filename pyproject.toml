@@ -49,6 +49,16 @@ test-command = "pytest {project}/tests"
 config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON"}
 enable = ["pypy"]
 
+# Linux wheels are built in containers; CI mounts its TagLib cache at /bundled-taglib.
+# A TagLib built against glibc must not be reused for musl, hence separate directories.
+[[tool.cibuildwheel.overrides]]
+select = "*-manylinux_*"
+config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON", "cmake.define.PYTAGLIB_BUNDLE_PREFIX" = "/bundled-taglib/manylinux"}
+
+[[tool.cibuildwheel.overrides]]
+select = "*-musllinux_*"
+config-settings = {"cmake.define.PYTAGLIB_BUNDLE_TAGLIB" = "ON", "cmake.define.PYTAGLIB_BUNDLE_PREFIX" = "/bundled-taglib/musllinux"}
+
 [tool.rumdl.MD013]
 # one line per paragraph / list item: flag and join soft line breaks
 line-length = 0
