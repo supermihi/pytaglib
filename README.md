@@ -13,10 +13,13 @@ pytaglib is a very thin wrapper around the mature, widely used [TagLib](https://
 
 ## News
 
-_2026-02-03_ pytaglib-3.2.0 has been released.
+_2026-12-23_ pytaglib-4.0.0 has been released.
 
-- add support for embedded pictures and other binary data
-- drop support for Python 3.9 (EOL)
+- much faster on Linux and macOS, and ready for multi-threading and free-threaded Python
+- wheels for Python 3.15, PyPy 3.12, ARM64 Linux and Windows, and Intel Macs
+- TagLib 2.3.2 in all wheels, with support for Matroska and WebM files and security fixes
+- type hints
+- improved `pyprinttags` command with JSON output (**breaking:** the text output has changed)
 
 For a full list of changes in this and previous releases, see the [Changelog](CHANGELOG.md).
 

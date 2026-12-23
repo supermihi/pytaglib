@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## pytaglib 4.0.0 (2026-12-23)
+
+This release ships a whole lot of features, bug fixes, and improvements. I recommend everyone to upgrade. It's a major version bump because the `pyprinttags` script has breaking interface changes. Everything else should keep working as before – only better and faster. :-)
+
+### Highlights
+
+- **Much faster:** the TagLib library in the Linux and macOS wheels is now compiled with optimizations. On Linux (x86_64), reading and writing tags is 4 to 8 times as fast as with pytaglib 3.2.0.
+- **Multi-threading:** pytaglib releases the GIL while TagLib reads or writes files, and supports free-threaded Python without re-enabling the GIL.
+- **More and smaller wheels:** new wheels for Python 3.15 (including free-threaded), PyPy 3.12, ARM64 Linux and Windows, and Intel Macs. The Linux wheels are only about a third (manylinux) or just over half (musllinux) as large as before.
+- **TagLib 2.3.2** (previously 2.1.1) in all wheels:
+  - support for Matroska (`.mka`, `.mkv`) and WebM files, as well as RF64/BW64 (WAV files larger than 4 GB)
+  - security: fixes for unbounded recursion and resource exhaustion (DoS) caused by crafted files
+  - more MP4 codecs (AC-3, E-AC-3, DTS, FLAC, Opus), compressed ID3v2 frames, and many fixes for reading unusual or slightly broken files; see the [TagLib changelog](https://github.com/taglib/taglib/blob/master/CHANGELOG.md)
+- **Type hints:** type checkers and editors now know the complete pytaglib API.
+- **Better `pyprinttags`:** it also shows audio properties, pictures and unsupported items, has a `--json` option for scripts, and no longer stops at unreadable files.
+
+### Breaking changes
+
+- The text output of `pyprinttags` has a new format. Scripts should use `--json` instead of parsing it.
+- The top-level module `pyprinttags` is gone; use the `pyprinttags` command, `python -m taglib`, or the module `taglib.cli`. `import taglib` works as before.
+- Only when building from source: the `TAGLIB_HOME` environment variable and the implicit `lib/taglib-cpp` lookup are gone. Use `CMAKE_PREFIX_PATH` or the option `-C cmake.define.PYTAGLIB_BUNDLE_TAGLIB=ON` instead.
+
+### All changes
+
 - [!229](https://github.com/supermihi/pytaglib/pull/229): **security:** bump bundled TagLib (in wheels) from 2.1.1 to 2.3.2, fixing unbounded recursion and resource exhaustion (DoS) from crafted files; bump bundled utfcpp to 4.2.0
 - [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Python 3.15 (including free-threaded 3.15t) and PyPy 3.12
 - [!229](https://github.com/supermihi/pytaglib/pull/229): build wheels for Intel macOS again, and natively for ARM64 Linux and Windows
@@ -13,9 +37,9 @@
 - [!232](https://github.com/supermihi/pytaglib/pull/232): replace `build_native_taglib.py` by the CMake project `bundled-taglib/`, which builds the static TagLib/zlib for the wheels
 - [!232](https://github.com/supermihi/pytaglib/pull/232): **performance:** build the bundled TagLib (in wheels) with optimizations; Linux and macOS wheels of previous releases contained an unoptimized TagLib (no CMake build type was set)
 - [!235](https://github.com/supermihi/pytaglib/pull/235): harden publishing: the PyPI upload job runs in a protected GitHub environment (`pypi`)
-- **performance:** remove an extra copy of image data; avoid `pathlib.Path` round trip when opening a file from `str`
-- **performance:** release the GIL while TagLib reads or writes files, so that pytaglib scales with threads; mark the module as compatible with free-threaded Python.
-- `taglib_version()` now returns the version of TagLib in use at runtime, not the one pytaglib was compiled against
+- [!237](https://github.com/supermihi/pytaglib/pull/237): **performance:** remove an extra copy of image data; avoid `pathlib.Path` round trip when opening a file from `str`
+- [!237](https://github.com/supermihi/pytaglib/pull/237): **performance:** release the GIL while TagLib reads or writes files, so that pytaglib scales with threads; mark the module as compatible with free-threaded Python.
+- [!237](https://github.com/supermihi/pytaglib/pull/237): `taglib_version()` now returns the version of TagLib in use at runtime, not the one pytaglib was compiled against
 - [!231](https://github.com/supermihi/pytaglib/pull/231): `taglib` is now a package; the `pyprinttags` script moved from a separate top-level `pyprinttags` module to `taglib.cli` and can also be run as `python -m taglib`
 - [!231](https://github.com/supermihi/pytaglib/pull/231): `pyprinttags`: also print audio properties, non-textual data such as pictures, and the names of unsupported items; new options `--json` and `--version`
 - [!231](https://github.com/supermihi/pytaglib/pull/231): ship type hints (`py.typed`) for type checkers and editors
