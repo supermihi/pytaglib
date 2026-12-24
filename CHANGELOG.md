@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `taglib.File` now tells why a file could not be opened: system errors raise the matching subclass of `OSError` with `errno` and `filename` set, e.g. `FileNotFoundError` or `PermissionError`, and all other errors mention that the format is unsupported or the content invalid; previously, all of them raised the same `OSError`, and directories named like `*.mp3` were even opened as files without tags ([#103](https://github.com/supermihi/pytaglib/issues/103))
+
 ## pytaglib 4.0.1 (2026-12-24)
 
 - [!240](https://github.com/supermihi/pytaglib/pull/240): fix: close the file when saving on context-manager exit (`save_on_exit=True`) raises an exception; thanks to [Chorispora](https://github.com/Chorispora) for the report and tests ([!239](https://github.com/supermihi/pytaglib/pull/239))
