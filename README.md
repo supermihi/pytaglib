@@ -13,6 +13,10 @@ pytaglib is a very thin wrapper around the mature, widely used [TagLib](https://
 
 ## News
 
+_2026-12-24_ pytaglib-4.0.1 has been released.
+
+- fix: close the file when saving at the end of a `with` block fails
+
 _2026-12-23_ pytaglib-4.0.0 has been released.
 
 - much faster on Linux and macOS, and ready for multi-threading and free-threaded Python

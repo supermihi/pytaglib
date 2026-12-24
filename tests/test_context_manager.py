@@ -1,3 +1,5 @@
+import pytest
+
 import taglib
 
 
@@ -21,3 +23,22 @@ def test_exit_does_not_save_if_not_requested(test_data):
         f.tags["ARTIST"] = ["overridden"]
     with taglib.File(file) as f:
         assert "ARTIST" not in f.tags
+
+
+def test_exit_closes_file_when_save_fails(test_data):
+    class UnsaveableFile(taglib.File):
+        def save(self):
+            raise OSError("Could not save tags")
+
+    file = UnsaveableFile(test_data("r2.mp3"), save_on_exit=True)
+    with pytest.raises(OSError, match="Could not save tags"), file:
+        assert not file.is_closed
+    assert file.is_closed
+
+
+def test_exit_raises_value_error_when_file_already_closed(test_data):
+    with (
+        pytest.raises(ValueError),
+        taglib.File(test_data("r2.mp3"), save_on_exit=True) as file,
+    ):
+        file.close()

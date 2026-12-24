@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## pytaglib 4.0.1 (2026-12-24)
+
+- [!240](https://github.com/supermihi/pytaglib/pull/240): fix: close the file when saving on context-manager exit (`save_on_exit=True`) raises an exception; thanks to [Chorispora](https://github.com/Chorispora) for the report and tests ([!239](https://github.com/supermihi/pytaglib/pull/239))
+
 ## pytaglib 4.0.0 (2026-12-23)
 
 This release ships a whole lot of features, bug fixes, and improvements. I recommend everyone to upgrade. It's a major version bump because the `pyprinttags` script has breaking interface changes. Everything else should keep working as before – only better and faster. :-)
