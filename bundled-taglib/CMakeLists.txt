@@ -37,6 +37,8 @@ ExternalProject_Add(
 
 if(WIN32)
   set(zlib_library "${CMAKE_INSTALL_PREFIX}/lib/libzs.lib")
+  # let MSBuild compile the source files of a target in parallel
+  list(APPEND common_args -DCMAKE_VS_GLOBALS=UseMultiToolTask=true)
 else()
   set(zlib_library "${CMAKE_INSTALL_PREFIX}/lib/libz.a")
 endif()
@@ -47,6 +49,8 @@ ExternalProject_Add(
   URL https://github.com/taglib/taglib/releases/download/v${TAGLIB_VERSION}/taglib-${TAGLIB_VERSION}.tar.gz
   URL_HASH SHA256=${TAGLIB_SHA256}
   DOWNLOAD_EXTRACT_TIMESTAMP ON
+  # the install step builds, too; with a separate build step, MSBuild compiles all twice
+  BUILD_COMMAND ""
   CMAKE_ARGS ${common_args}
              -DCMAKE_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}
              -DZLIB_INCLUDE_DIR=${CMAKE_INSTALL_PREFIX}/include
