@@ -214,6 +214,16 @@ If your PR changes anything user-visible, add a line to the _Unreleased_ section
 
 In any PR that may affect performance, [re-run benchmarks and commit their results](benchmarks/README.md#performance-relevant-prs).
 
+### Continuous Integration
+
+On PRs, CI only builds and tests a selection of wheels. It covers each operating system, x86_64 and ARM64, glibc and musl, the oldest and newest CPython, free-threaded CPython and PyPy at least once, but not all combinations. All wheels are built for release tags, or on demand for any branch in this repository:
+
+```sh
+gh workflow run default.yml --ref <branch>
+```
+
+Do this for PRs that change the build, such as updates of TagLib or cibuildwheel.
+
 ### Use of AI Coding Tools
 
 I use AI coding assistants when working on pytaglib. Every change is nonetheless understood and reviewed by me, line by line, before it is merged; nothing lands in this repository unreviewed.
@@ -231,9 +241,11 @@ Releases are made manually:
    - renames the _Unreleased_ section of the [Changelog](CHANGELOG.md) to `pytaglib X.Y.Z (YYYY-MM-DD)` and adds a new, empty _Unreleased_ section above it,
    - updates the _News_ section above.
 
-2. After merging, create and push a tag `vX.Y.Z` on `main`. CI then builds the wheels and publishes them to PyPI.
+2. After merging, [build all wheels](#continuous-integration) on `main`, and fix any problems in another PR.
 
-3. Turn the tag into a GitHub release titled `vX.Y.Z (YYYY-MM-DD)`, with the release's changelog entries as notes.
+3. Create and push a tag `vX.Y.Z` on `main`. CI then builds the wheels again and publishes them to PyPI.
+
+4. Turn the tag into a GitHub release titled `vX.Y.Z (YYYY-MM-DD)`, with the release's changelog entries as notes.
 
 ## Contact
 
