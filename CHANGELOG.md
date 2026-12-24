@@ -4,7 +4,7 @@
 
 ## pytaglib 4.0.1 (2026-12-24)
 
-- fix: close the file when saving on context-manager exit (`save_on_exit=True`) raises an exception; found by [Chorispora](https://github.com/Chorispora) in [!239](https://github.com/supermihi/pytaglib/pull/239)
+- [!240](https://github.com/supermihi/pytaglib/pull/240): fix: close the file when saving on context-manager exit (`save_on_exit=True`) raises an exception; thanks to [Chorispora](https://github.com/Chorispora) for the report and tests ([!239](https://github.com/supermihi/pytaglib/pull/239))
 
 ## pytaglib 4.0.0 (2026-12-23)
 
