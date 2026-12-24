@@ -150,4 +150,7 @@ cdef extern from 'taglib/tversionnumber.h' namespace 'TagLib':
     VersionNumber runtimeVersion()
 
 cdef extern from "fileref_factory.hpp" namespace 'TagLib':
-    FileRef* make_fileref(object path_obj)  # str or subclass
+    cdef cppclass StreamFileRef:
+        FileRef ref
+
+    StreamFileRef* make_fileref(object path_obj) except NULL  # str or subclass

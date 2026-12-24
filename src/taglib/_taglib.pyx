@@ -49,6 +49,11 @@ cdef class File:
         path: Path to the audio file.
         unsupported: List of unsupported property identifiers.
 
+    Raises:
+        OSError: If the file cannot be read. System errors raise the same subclasses as
+            the built-in ``open``, e.g. ``FileNotFoundError`` or ``PermissionError``. If
+            the file format is unsupported or the content invalid, ``errno`` is None.
+
     Example:
         ::
 
@@ -58,7 +63,7 @@ cdef class File:
             print(f'File length: {f.length}')
             f.save()
     """
-    cdef ctypes.FileRef *cFile
+    cdef ctypes.StreamFileRef *cFile
     # Guards cFile: TagLib calls run without the GIL, so without the lock, e.g. close()
     # in one thread could delete the FileRef while another thread is saving it. Not
     # reentrant: methods take it once and then only use the _-prefixed cdef helpers.
@@ -76,13 +81,8 @@ cdef class File:
         if isinstance(path_str, bytes):
             path_str = path_str.decode('utf-8')
         self.path = path if isinstance(path, Path) else Path(path_str)
-        self.cFile = ctypes.make_fileref(path_str)  # releases the GIL while opening
-        if (
-            self.cFile is NULL
-            or self.cFile.file() is NULL
-            or not self.cFile.file().isValid()
-        ):
-            raise OSError(f'Could not read file {path}')
+        # releases the GIL while opening; raises OSError if that fails
+        self.cFile = ctypes.make_fileref(path_str)
 
     def __init__(self, path: Path | str | bytes, save_on_exit: bool = False) -> None:
         self.tags = dict()
@@ -104,7 +104,7 @@ cdef class File:
         with self._lock:
             self._check_open()
             with nogil:
-                cTags = self.cFile.properties()
+                cTags = self.cFile.ref.properties()
         self.tags = propertyMapToDict(cTags)
         unsupported = cTags.unsupportedData()
         for cString in unsupported:
@@ -148,8 +148,8 @@ cdef class File:
         with self._lock:
             self._check_writable()
             with nogil:
-                cRemaining = self.cFile.setProperties(cTagdict)
-                success = self.cFile.save()
+                cRemaining = self.cFile.ref.setProperties(cTagdict)
+                success = self.cFile.ref.save()
         if not success:
             raise OSError('Unable to save tags: Unknown OS error')
         return propertyMapToDict(cRemaining)
@@ -162,7 +162,7 @@ cdef class File:
         with self._lock:
             self._check_open()
             with nogil:
-                self.cFile.removeUnsupportedProperties(cProps)
+                self.cFile.ref.removeUnsupportedProperties(cProps)
 
     @property
     def complex_property_keys(self) -> list[str]:
@@ -180,7 +180,7 @@ cdef class File:
         with self._lock:
             self._check_open()
             with nogil:
-                keys = self.cFile.complexPropertyKeys()
+                keys = self.cFile.ref.complexPropertyKeys()
         return [toStr(key) for key in keys]
 
     def complex_properties(self, key: str) -> list[VariantMap]:
@@ -201,7 +201,7 @@ cdef class File:
         with self._lock:
             self._check_open()
             with nogil:
-                props = self.cFile.complexProperties(cKey)
+                props = self.cFile.ref.complexProperties(cKey)
         return variant_map_to_list(props)
 
     def set_complex_properties(self, key: str, value: Iterable[VariantMap]) -> bool:
@@ -229,7 +229,7 @@ cdef class File:
         with self._lock:
             self._check_writable()
             with nogil:
-                success = self.cFile.setComplexProperties(cKey, cProps)
+                success = self.cFile.ref.setComplexProperties(cKey, cProps)
         return success
 
     @property
@@ -288,31 +288,31 @@ cdef class File:
     def length(self) -> float:
         with self._lock:
             self._check_open()
-            return self.cFile.audioProperties().lengthInMilliseconds() / 1_000.0
+            return self.cFile.ref.audioProperties().lengthInMilliseconds() / 1_000.0
 
     @property
     def bitrate(self) -> int:
         with self._lock:
             self._check_open()
-            return self.cFile.audioProperties().bitrate()
+            return self.cFile.ref.audioProperties().bitrate()
 
     @property
     def sampleRate(self) -> int:
         with self._lock:
             self._check_open()
-            return self.cFile.audioProperties().sampleRate()
+            return self.cFile.ref.audioProperties().sampleRate()
 
     @property
     def channels(self) -> int:
         with self._lock:
             self._check_open()
-            return self.cFile.audioProperties().channels()
+            return self.cFile.ref.audioProperties().channels()
 
     @property
     def readOnly(self) -> bool:
         with self._lock:
             self._check_open()
-            return self.cFile.file().readOnly()
+            return self.cFile.ref.file().readOnly()
 
     cdef void _check_open(self) except *:
         """Expects the caller to hold self._lock"""
@@ -322,7 +322,7 @@ cdef class File:
     cdef void _check_writable(self) except *:
         """Expects the caller to hold self._lock"""
         self._check_open()
-        if self.cFile.file().readOnly():
+        if self.cFile.ref.file().readOnly():
             raise OSError('File is read-only.')
 
     def __enter__(self) -> File:

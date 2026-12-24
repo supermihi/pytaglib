@@ -74,7 +74,8 @@ def test_unreadable_file_continues_and_fails(options, test_data, tmp_path, capsy
     missing = tmp_path / "missing.mp3"
     assert main([*options, str(missing), str(good)]) == 1
     captured = capsys.readouterr()
-    assert captured.err == f"pyprinttags: Could not read file {missing}\n"
+    assert captured.err.startswith("pyprinttags: ")
+    assert captured.err.endswith(f": {str(missing)!r}\n")
     # no blank line for the skipped file
     assert captured.out.startswith("{" if options else f"{good}:\n")
 
