@@ -1,12 +1,14 @@
 name: main
 
 on:
+  # no builds on main: PRs are "required up-to-date", so the last commit
+  # is always identical to main after it is merged.
+  # Release artifacts are built on the release tag
   push:
-    branches: [main]
     tags: ["*"]
   pull_request:
 
-# cancel superseded runs of the same PR (pushes to main and tags always run to completion)
+# cancel superseded runs of the same PR (tags always run to completion)
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
