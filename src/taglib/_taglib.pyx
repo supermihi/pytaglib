@@ -329,9 +329,18 @@ cdef class File:
         return self
 
     def __exit__(self, exc_type, exc_value, exc_traceback) -> None:
-        if self.save_on_exit:
-            self.save()
-        self.close()
+        try:
+            if self.save_on_exit:
+                self.save()
+        except BaseException:
+            try:
+                self.close()
+            except ValueError:
+                # The file was already closed; keep the original save error.
+                pass
+            raise
+        else:
+            self.close()
 
     def __repr__(self) -> str:
         return f"File('{self.path}')"
