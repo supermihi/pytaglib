@@ -1,12 +1,16 @@
 name: main
 
 on:
+  # no builds on main: PRs are "required up-to-date", so the last commit
+  # is always identical to main after it is merged.
+  # Release artifacts are built on the release tag
   push:
-    branches: [main]
     tags: ["*"]
   pull_request:
+  # manual step to build all wheels
+  workflow_dispatch:
 
-# cancel superseded runs of the same PR (pushes to main and tags always run to completion)
+# cancel superseded runs of the same PR
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -48,18 +52,29 @@ jobs:
           path: dist
           retention-days: 5
   build_wheels:
+    name: build_wheels (${{ matrix.os }})
     strategy:
       matrix:
-        os:
-          - ubuntu-latest
-          - ubuntu-24.04-arm
-          - macos-15 # arm64
-          - macos-15-intel # x86_64
-          - windows-latest
-          - windows-11-arm
+        # Build the full matrix (~80 wheels) only on release tags; PRs run
+        # a small subset that should cover enough to find most bugs early.
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && '[
+            {"os": "ubuntu-latest", "build": "{cp310,pp312}-manylinux_* cp315-musllinux_*"},
+            {"os": "ubuntu-24.04-arm", "build": "{cp315,cp315t}-manylinux_*"},
+            {"os": "macos-15-intel", "build": "{cp310,cp315}-*"},
+            {"os": "windows-latest", "build": "{cp310,cp315}-*"}
+          ]' || '[
+            {"os": "ubuntu-latest", "build": "*"},
+            {"os": "ubuntu-24.04-arm", "build": "*"},
+            {"os": "macos-15", "build": "*"},
+            {"os": "macos-15-intel", "build": "*"},
+            {"os": "windows-latest", "build": "*"},
+            {"os": "windows-11-arm", "build": "*"}
+          ]') }}
     runs-on: ${{ matrix.os }}
     env:
       CIBW_ARCHS: auto64
+      CIBW_BUILD: ${{ matrix.build }}
       # let the build containers read and fill the TagLib cache (see pyproject.toml)
       CIBW_CONTAINER_ENGINE_LINUX: "docker; create_args: --volume=${{ github.workspace }}/build/bundled-taglib:/bundled-taglib"
     steps:
@@ -77,6 +92,16 @@ jobs:
           name: bdist-${{ matrix.os }}
           path: ./wheelhouse/*.whl
           retention-days: 5
+  # synthetic job set as "required for merge"; it depends on all others
+  ci:
+    runs-on: ubuntu-latest
+    needs: [lint, sdist, build_wheels]
+    if: always()
+    steps:
+      - name: check that all jobs succeeded
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
   publish:
     runs-on: ubuntu-latest
     needs: [build_wheels, sdist]
